@@ -40,7 +40,9 @@ export const manifest = {
 				en: 'Edit Word, Excel and PDF files beside the chat and pass them on as attachments. Everything stays in the browser.'
 			},
 			icon: '/ui/icons/office.svg',
-			slots: ['consultant.session', 'consultant.session-menu', 'asker.session-menu'],
+			// consultant.chat and consultant.chat-menu are the group-chat counterparts of the case
+			// header and the case's chat menu; the panel then gets `chatId` instead of `sessionId`.
+			slots: ['consultant.session', 'consultant.session-menu', 'consultant.chat', 'consultant.chat-menu', 'asker.session-menu'],
 			visibility: 'static'
 		}
 	],

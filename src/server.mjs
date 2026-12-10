@@ -48,7 +48,40 @@ function cacheControl(file) {
 	return file.endsWith('.html') || file.endsWith('entry.js') ? 'no-cache' : 'public, max-age=3600';
 }
 
-async function serveUi(pathname, res, head) {
+/** Precompressed copies the image build writes next to the editors' wasm and js, best first. */
+const ENCODINGS = [
+	{ name: 'br', suffix: '.br' },
+	{ name: 'gzip', suffix: '.gz' }
+];
+const COMPRESSIBLE = /\.(wasm|js)$/;
+
+/** Encodings the client accepts (`Accept-Encoding`), without those it refuses with q=0. */
+export function acceptedEncodings(header = '') {
+	const accepted = new Set();
+	for (const part of String(header).split(',')) {
+		const [token, ...params] = part.trim().toLowerCase().split(';');
+		const q = params.map((p) => p.trim()).find((p) => p.startsWith('q='));
+		if (token && !(q && Number(q.slice(2)) === 0)) accepted.add(token);
+	}
+	return accepted;
+}
+
+/** The precompressed copy of `file` to send, or null for the file itself. */
+async function precompressed(file, acceptEncoding) {
+	if (!COMPRESSIBLE.test(file)) return null;
+	const accepted = acceptedEncodings(acceptEncoding);
+	for (const encoding of ENCODINGS) {
+		if (!accepted.has(encoding.name)) continue;
+		try {
+			if ((await stat(file + encoding.suffix)).isFile()) return { ...encoding, file: file + encoding.suffix };
+		} catch {
+			// No such copy; try the next one.
+		}
+	}
+	return null;
+}
+
+async function serveUi(pathname, res, head, acceptEncoding) {
 	let file = uiFile(pathname);
 	if (!file) {
 		return send(res, 404, 'not found');
@@ -57,12 +90,16 @@ async function serveUi(pathname, res, head) {
 		if ((await stat(file)).isDirectory()) {
 			file = join(file, 'index.html');
 		}
-		const body = await readFile(file);
-		res.writeHead(200, {
+		const copy = await precompressed(file, acceptEncoding);
+		const body = await readFile(copy?.file ?? file);
+		const headers = {
 			'Content-Type': TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream',
 			'Cache-Control': cacheControl(file),
 			'X-Content-Type-Options': 'nosniff'
-		});
+		};
+		if (COMPRESSIBLE.test(file)) headers.Vary = 'Accept-Encoding';
+		if (copy) headers['Content-Encoding'] = copy.name;
+		res.writeHead(200, headers);
 		res.end(head ? undefined : body);
 	} catch {
 		send(res, 404, 'not found');
@@ -93,7 +130,7 @@ export function handler(req, res) {
 		return send(res, 200, JSON.stringify({ status: 'UP' }), 'application/json');
 	}
 	if (pathname.startsWith('/ui/')) {
-		return serveUi(pathname, res, head);
+		return serveUi(pathname, res, head, req.headers['accept-encoding']);
 	}
 	// No /api: this add-on never receives, stores or forwards a document.
 	send(res, 404, 'not found');

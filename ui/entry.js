@@ -2,12 +2,17 @@
  * wasm-artcraft: Word, Excel and PDF files beside the chat (contract oriso-addon/v1).
  *
  * The web app shows this app as a button in the case header, next to the call buttons
- * (slot consultant.session), and in the chat menu. It opens a side panel with:
+ * (slot consultant.session), and in the chat menu (consultant.session-menu); in a group chat the
+ * same places are the slots consultant.chat and consultant.chat-menu. It opens a side panel with:
  *  - a smart menu: Text (WordCraft), Tabelle (GridCraft), PDF (PdfCraft), "Datei öffnen";
  *  - the editor in three sizes (side panel, beside the chat, full screen), with zoom, or in its
  *    own tab (ui/tab.html) whose saves come back here;
- *  - the Ablage: every save becomes a version the person drags (or puts) into the chat.
+ *  - the Ablage: every save becomes a version the person drags (or puts) into the chat. It
+ *    belongs to one conversation (a case's `sessionId` or a group chat's `chatId`) and is
+ *    emptied when the panel moves to another one.
  *
+ * Phones, iPhones/iPads and devices with little memory get a short notice instead of the
+ * editors: each editor is a WebAssembly module of 25 to 70 MB.
  * The editors run as WebAssembly in an iframe below this add-on's /ui/craft/ path, on the web
  * app's own origin, and talk to the panel through their postMessage bridge
  * (`<app>:ready|open|save|dirty|failed`). A document only ever lives in this browser tab: it
@@ -96,7 +101,9 @@ const TEXTS = {
 		inChat: 'Die Datei liegt im Eingabefeld des Chats. „Senden“ verschlüsselt und verschickt sie.',
 		privacy: 'Dateien bleiben in diesem Browserfenster und werden nur verschlüsselt über den Chat geteilt.',
 		frameTitle: (app) => `Editor: ${app}`,
-		wrongOrigin: 'Der Editor liegt auf einer anderen Adresse als ORISO und kann deshalb keine Dateien austauschen.'
+		wrongOrigin: 'Der Editor liegt auf einer anderen Adresse als ORISO und kann deshalb keine Dateien austauschen.',
+		deviceTitle: 'Bitte am Computer öffnen',
+		deviceText: 'Die Programme für Text, Tabelle und PDF brauchen einen großen Bildschirm und viel Arbeitsspeicher. Auf diesem Gerät laufen sie nicht zuverlässig.'
 	},
 	en: {
 		editors: { wordcraft: 'Text', gridcraft: 'Spreadsheet', pdfcraft: 'PDF' },
@@ -140,7 +147,9 @@ const TEXTS = {
 		inChat: 'The file is in the chat’s message field. “Send” encrypts and sends it.',
 		privacy: 'Files stay in this browser window and are only shared, encrypted, through the chat.',
 		frameTitle: (app) => `Editor: ${app}`,
-		wrongOrigin: 'The editor is on another address than ORISO and cannot exchange files.'
+		wrongOrigin: 'The editor is on another address than ORISO and cannot exchange files.',
+		deviceTitle: 'Please open on a computer',
+		deviceText: 'The text, spreadsheet and PDF programs need a large screen and plenty of memory. They do not run reliably on this device.'
 	}
 };
 
@@ -211,6 +220,29 @@ const decodeHtml = (value) => {
 	return area.value;
 };
 
+/**
+ * The conversation the panel belongs to: a group chat (`chatId`, slots consultant.chat and
+ * consultant.chat-menu) or a case (`sessionId`). Prefixed, because a chat and a case can share a
+ * number.
+ */
+export const contextKey = (props) =>
+	props?.chatId != null ? `chat:${props.chatId}` : props?.sessionId != null ? `session:${props.sessionId}` : '';
+
+/** Below this width the panel shows a notice instead of the editors. */
+const MIN_DEVICE_WIDTH = 768;
+
+/**
+ * True on phones, iPhones/iPads and devices with at most 2 GB of memory: the editors load
+ * 25 to 70 MB of WebAssembly each, which these devices do not handle reliably. iPadOS reports
+ * itself as a Mac, so a touch screen on "MacIntel" counts as iOS.
+ */
+export const unsuitableDevice = (win = window) => {
+	const nav = win.navigator ?? {};
+	const ios = /iPhone|iPad|iPod/.test(nav.userAgent ?? '') || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
+	const lowMemory = typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 2;
+	return ios || lowMemory || win.innerWidth < MIN_DEVICE_WIDTH;
+};
+
 const STYLE = `
 .wac { display: flex; flex-direction: column; gap: 12px; height: 100%; min-height: 520px; position: relative;
   font: inherit; color: var(--m3-on-surface, #1a1c1e); background: var(--m3-surface, #fcf9f9); }
@@ -246,6 +278,7 @@ const STYLE = `
 .wac.dragging .wac-drop { opacity: 1; }
 .wac.dragging iframe { pointer-events: none; }
 .wac-tray { display: grid; gap: 8px; }
+.wac-tray[hidden] { display: none; }
 .wac-tray-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .wac-tray-head b { font-weight: 600; font-size: 13px; }
 .wac-tray-head small { font-size: 12px; color: var(--m3-on-surface-variant, #444748); }
@@ -276,6 +309,10 @@ const STYLE = `
 .wac-zoom:hover { background: var(--m3-surface-container, #f0edee); }
 .wac-sep { width: 1px; height: 22px; background: var(--m3-outline-variant, #c4c7c8); margin: 0 4px; }
 .wac-stage iframe { transform-origin: 0 0; }
+.wac-device { display: grid; gap: 6px; padding: 16px; border-radius: 16px; border: 1px solid var(--m3-outline-variant, #c4c7c8);
+  background: var(--m3-surface-container, #f0edee); }
+.wac-device b { font-weight: 600; }
+.wac-device p { margin: 0; font-size: 12px; color: var(--m3-on-surface-variant, #444748); }
 .wac-away { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; padding: 24px; text-align: center; }
 .wac-away button { justify-self: center; border: 0; border-radius: 99px; padding: 8px 18px; font-weight: 500;
   background: var(--m3-primary, #a5000a); color: var(--m3-on-primary, #fff); }
@@ -318,8 +355,10 @@ class Panel {
 		this.onMessage = (event) => this.message(event);
 		this.onChipDrop = (event) => this.chipDrop(event);
 		this.onResize = () => this.place();
-		// Bumped when the chat changes or the panel unmounts: reads that finish later belong to
-		// another case and are dropped instead of opened (see `current`).
+		this.onDeviceResize = () => this.deviceResize();
+		this.context = contextKey(props); // the case or group chat the Ablage belongs to
+		// Bumped when the conversation changes or the panel unmounts: reads that finish later
+		// belong to another case or group chat and are dropped instead of opened (see `current`).
 		this.generation = 0;
 	}
 
@@ -375,6 +414,17 @@ class Panel {
 	/** The smart menu, or the open editor. The editor's iframe is kept across re-renders. */
 	renderBody() {
 		const t = this.t;
+		const blocked = !this.editor && unsuitableDevice();
+		// Nothing can be saved without an editor, so an empty Ablage would only confuse.
+		this.tray.hidden = blocked && !this.versions.length;
+		if (blocked) {
+			this.setMode('panel');
+			this.body.replaceChildren(
+				el('div', { class: 'wac-device', role: 'note' }, el('b', { text: t.deviceTitle }), el('p', { text: t.deviceText }))
+			);
+			this.stage = null;
+			return;
+		}
 		if (!this.editor) {
 			this.setMode('panel');
 			const menu = el(
@@ -691,6 +741,12 @@ class Panel {
 
 	/** Starts an editor afresh (a new iframe) and hands it `file` once it says it is ready. */
 	start(editor, file) {
+		// Drops and "Öffnen" also land here: no editor on a device it does not run on. An editor
+		// already open (a desktop window made narrow) keeps working.
+		if (!this.editor && unsuitableDevice()) {
+			this.say(this.t.deviceTitle, 'warning');
+			return;
+		}
 		// A tab belongs to the document it was opened for; a new document ends it.
 		this.closeTab();
 		this.frame?.remove();
@@ -827,6 +883,9 @@ class Panel {
 	 * Hands the file to the chat's drop zone the way a mouse drop would; the chat then uploads
 	 * it encrypted. The contract has no "attach a file" call yet (a candidate for
 	 * oriso-addon/v2), so this looks for the web app's drop zone and says so when there is none.
+	 * The web app renders one drop zone, for the conversation on screen, in a case and in a
+	 * group chat alike; versions never outlive a conversation change (see `update`), so a file
+	 * cannot reach another conversation than the one it was saved in.
 	 */
 	putInChat(file, target = document.querySelector('.dragAndDropArea')) {
 		if (!target || typeof DataTransfer !== 'function') {
@@ -870,20 +929,32 @@ class Panel {
 
 	// ---------- lifecycle ----------
 
+	/** A window that becomes wide (or narrow) enough swaps the menu and the notice; an open editor stays. */
+	deviceResize() {
+		if (this.editor || !this.body) return;
+		const blocked = Boolean(this.body.querySelector('.wac-device'));
+		if (blocked !== unsuitableDevice()) this.renderBody();
+	}
+
 	mount() {
 		forgetRecentFiles();
 		window.addEventListener('message', this.onMessage);
 		window.addEventListener('drop', this.onChipDrop, true);
 		window.addEventListener('keydown', this.onKey);
+		window.addEventListener('resize', this.onDeviceResize);
 		this.render();
 	}
 
 	update(props) {
-		const otherCase = props.sessionId !== this.props.sessionId;
+		// One Ablage per conversation: switching between cases, between group chats, or between
+		// a group chat and a case starts afresh.
+		const context = contextKey(props);
+		const otherContext = context !== this.context;
+		this.context = context;
 		this.props = props;
-		if (otherCase) {
+		if (otherContext) {
 			this.generation += 1;
-			// A tab opened for the previous case must not keep feeding this one.
+			// A tab opened for the previous conversation must not keep feeding this one.
 			this.closeTab();
 			// Versions saved for one chat must not be dropped into another by mistake.
 			if (this.dirty) this.say(this.t.leftDirty, 'warning');
@@ -904,6 +975,7 @@ class Panel {
 		window.removeEventListener('message', this.onMessage);
 		window.removeEventListener('drop', this.onChipDrop, true);
 		window.removeEventListener('keydown', this.onKey);
+		window.removeEventListener('resize', this.onDeviceResize);
 		this.closeTab();
 		this.setMode('panel');
 		if (this.dirty) this.say(this.t.leftDirty, 'warning');

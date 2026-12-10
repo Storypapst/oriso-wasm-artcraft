@@ -21,7 +21,7 @@ upload, which encrypts attachments end to end.
 
 | Step | What happens |
 |---|---|
-| Find it | A **Dokumente** button in the case header, next to the call buttons (slot `consultant.session`), and an entry in the chat menu. It opens a side panel with a smart menu: Text, Tabelle, PDF, Datei öffnen. |
+| Find it | A **Dokumente** button in the case header, next to the call buttons (slot `consultant.session`), and an entry in the chat menu (`consultant.session-menu`); in a counsellor group chat the same places are `consultant.chat` and `consultant.chat-menu`. It opens a side panel with a smart menu: Text, Tabelle, PDF, Datei öffnen. On phones, iPhones/iPads and devices with at most 2 GB of memory (narrower than 768 px, iOS, `navigator.deviceMemory <= 2`) the panel says **Bitte am Computer öffnen** instead and loads no editor. |
 | Open | Drag a decrypted chat attachment (or a file) onto a tool. The panel reads its bytes from the browser (the attachment is a `blob:` link) and opens the matching editor: `.docx` → WordCraft, `.xlsx` → GridCraft, `.pdf` → PdfCraft. |
 | Edit | The editor runs in an iframe under `/service/addons/wasm-artcraft/ui/craft/<app>/` on the web app's origin, which its `postMessage` bridge requires. Comments and tracked changes carry the user's name (`?author=`). |
 | Save | Save in the editor sends the file to the panel (`<app>:save`). Every save becomes a version in the **Ablage** (name, version, time). **Großes Fenster** grows the editor over the right part of the screen and leaves the chat free on the left. |
@@ -33,14 +33,15 @@ editing.
 
 **What the add-on does not do:** it has no API and no storage. Its server only serves the
 manifest and static files. It never sees a document. Saved files live in the panel's memory
-until the panel closes or another chat opens, and the editors' "recent files" lists are cleared.
+until the panel closes or another conversation opens (another case or group chat: the panel keys
+its Ablage on `chatId`, else `sessionId`), and the editors' "recent files" lists are cleared.
 
 ## Layout
 
 | Path | |
 |---|---|
-| `src/manifest.mjs` | Manifest: one app `office` in the slots `consultant.session`, `consultant.session-menu`, `asker.session-menu` |
-| `src/server.mjs` | Node server: manifest, `/health`, `/ui/**` (`.wasm` as `application/wasm`, hashed files cached forever) |
+| `src/manifest.mjs` | Manifest: one app `office` in the slots `consultant.session`, `consultant.session-menu`, `consultant.chat`, `consultant.chat-menu`, `asker.session-menu` |
+| `src/server.mjs` | Node server: manifest, `/health`, `/ui/**` (`.wasm` as `application/wasm`, hashed files cached forever, the image's precompressed `.br`/`.gz` copies of wasm and js when the request accepts them) |
 | `ui/entry.js` | The panel: plain DOM, no build step, no React |
 | `scripts/fetch-craft.sh` | Image build: downloads the editors' `*-web-*.zip` releases and checks them against the release's `SHA256SUMS.txt` |
 | `chart/` | Helm chart for the add-on namespace (Service labelled `oriso.io/addon`, NetworkPolicy: only the AddonService may connect, no egress) |
@@ -51,6 +52,11 @@ until the panel closes or another chat opens, and the editors' "recent files" li
 2. `helm upgrade --install wasm-artcraft ./chart -n addons` (`image.tag: wasm-artcraft-v1`; set
    `orisoNamespace` if ORISO does not run in `caritas`).
 3. ORISO-Admin: switch the add-on on for a test Träger only.
+
+The slots `consultant.chat` and `consultant.chat-menu` need an AddonService that knows them: an
+older one rejects the whole manifest ("unknown slot"). The precompressed copies only reach the
+browser once the AddonService forwards `Accept-Encoding` to the add-on and passes
+`Content-Encoding` and `Vary` back; until then it receives the plain files.
 
 The AddonService has to allow its add-on pages in a frame on the same origin
 (`X-Frame-Options: SAMEORIGIN` for `/addons/*/ui/**`).

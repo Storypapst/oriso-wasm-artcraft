@@ -1,5 +1,6 @@
 // Browser test of the panel: the smart menu, a decrypted chat attachment dragged onto a tool,
-// saved versions in the Ablage, the large window, and versions dragged back into the chat.
+// saved versions in the Ablage, the large window, versions dragged back into the chat, switches
+// between cases and group chats, and the notice on phones.
 //   node test/browser.mjs        (needs Playwright with Chromium)
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -254,6 +255,64 @@ try {
 		assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem('gridcraft.ui'))), { recent: [] });
 		assert.equal(await page.locator('.wac-chip').count(), 0);
 		await page.locator('.wac-menu').waitFor();
+	});
+
+	await step('group chats: one Ablage per chat, emptied on chat ↔ chat and chat ↔ case switches', async () => {
+		const saveOne = async () => {
+			await page.click('.wac-tile[data-editor=wordcraft]');
+			await frame().locator('#edit').click();
+			await frame().locator('#save').click();
+			await page.locator('.wac-state.saved').waitFor();
+			await page.click('.wac-head button[aria-label="Werkzeuge"]');
+		};
+		const chips = () => page.locator('.wac-chip').count();
+		const show = (props) => page.evaluate((p) => window.addon.update({ ...window.addonProps, ...p }), props);
+		// The case on screen (sessionId 2): a re-render of the same case keeps the Ablage.
+		await saveOne();
+		await show({ sessionId: 2, locale: 'de' });
+		assert.equal(await chips(), 1, 'same case keeps its versions');
+		// A group chat with the same number is another conversation.
+		await show({ slot: 'consultant.chat', sessionId: undefined, chatId: 2 });
+		assert.equal(await chips(), 0, 'case 2 → group chat 2 empties the Ablage');
+		await saveOne();
+		await show({ slot: 'consultant.chat', sessionId: undefined, chatId: 2 });
+		assert.equal(await chips(), 1, 'same group chat keeps its versions');
+		await show({ slot: 'consultant.chat', sessionId: undefined, chatId: 9 });
+		assert.equal(await chips(), 0, 'group chat 2 → group chat 9 empties the Ablage');
+		await saveOne();
+		// "In Chat legen" in a group chat goes to the drop zone on screen.
+		const before = await page.evaluate(() => window.received.length);
+		await page.locator('.wac-chip button:has-text("In Chat legen")').click();
+		await page.waitForFunction((n) => window.received.length === n + 1, before);
+		await show({ slot: 'consultant.session', chatId: undefined, sessionId: 2 });
+		assert.equal(await chips(), 0, 'group chat → case empties the Ablage');
+		await page.locator('.wac-menu').waitFor();
+	});
+
+	await step('phones and iPads get "Bitte am Computer öffnen" instead of the editors', async () => {
+		const small = await browser.newPage({ viewport: { width: 390, height: 844 } });
+		small.on('pageerror', (e) => errors.push(e.message));
+		await small.goto(`${base}/ui/host.html`);
+		await small.waitForFunction(() => window.mounted);
+		assert.match(await small.textContent('.wac-device'), /Bitte am Computer öffnen/);
+		assert.equal(await small.locator('.wac-tile').count(), 0, 'no tools');
+		assert.equal(await small.locator('.wac-tray').isVisible(), false, 'no empty Ablage');
+		// A file opened anyway (e.g. dropped) does not start an editor.
+		await small.setInputFiles('.wac input[type=file]', { name: 'Antrag.docx', mimeType: '', buffer: Buffer.from('x') });
+		await small.waitForFunction(() => window.notices.some((n) => n.text === 'Bitte am Computer öffnen'));
+		assert.equal(await small.locator('.wac iframe').count(), 0, 'no editor loaded');
+		// Widening the window brings the tools back.
+		await small.setViewportSize({ width: 1200, height: 844 });
+		await small.locator('.wac-tile').first().waitFor();
+		await small.close();
+		const ipad = await browser.newPage({
+			viewport: { width: 1180, height: 820 },
+			userAgent: 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+		});
+		await ipad.goto(`${base}/ui/host.html`);
+		await ipad.waitForFunction(() => window.mounted);
+		assert.equal(await ipad.locator('.wac-device').count(), 1, 'iPad: notice despite a wide screen');
+		await ipad.close();
 	});
 
 	await step("the editors' recent-file lists are emptied on unmount", async () => {
