@@ -1,4 +1,4 @@
-# Only the AddonService talks to this add-on; it needs no outbound traffic at all.
+# Only the AddonService talks to this add-on, and the add-on only to the AddonService (and DNS).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -18,4 +18,18 @@ spec:
               app: addonservice
       ports:
         - port: 8080
-  egress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.orisoNamespace }}
+          podSelector:
+            matchLabels:
+              app: addonservice
+      ports:
+        - port: {{ .Values.addonService.port }}
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP

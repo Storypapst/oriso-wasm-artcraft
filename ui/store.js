@@ -257,12 +257,14 @@ export class RoomStore {
 
 	async meta(kind, id, sealed) {
 		if (!this.key) return null;
-		const known = this.metas.get(sealed);
+		// Kept per place: a name moved elsewhere by the server must fail there, not come from here.
+		const place = `${kind}:${id}|${sealed}`;
+		const known = this.metas.get(place);
 		if (known) return known;
 		try {
 			const { head } = await unseal(this.key, `${kind}:${id}`, fromBase64(sealed));
 			if (this.metas.size > 2_000) this.metas.clear();
-			this.metas.set(sealed, head);
+			this.metas.set(place, head);
 			return head;
 		} catch {
 			return null;

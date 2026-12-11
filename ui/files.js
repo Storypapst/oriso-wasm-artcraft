@@ -13,8 +13,11 @@ const TYPES = {
 };
 /** The chat's limit per attachment. */
 export const CHAT_MAX_BYTES = 10 * 1024 * 1024;
-/** The file store's limit per file (src/store.mjs, with room for the encryption). */
-export const STORE_MAX_BYTES = 24 * 1024 * 1024;
+/**
+ * The file store's limit per file: src/store.mjs, with room for the encryption. ORISO's ingress
+ * takes request bodies up to 16 MB, and a file travels as Base64.
+ */
+export const STORE_MAX_BYTES = 10 * 1024 * 1024;
 
 export const extensionOf = (name) => {
 	const dot = name.lastIndexOf('.');

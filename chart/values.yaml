@@ -7,12 +7,20 @@ image:
   tag: wasm-artcraft-v1
   pullPolicy: Always
 imagePullSecrets: []
-replicas: 1
 # Namespace of the ORISO release, where the AddonService runs. Only it may reach the add-on.
 orisoNamespace: caritas
+# The AddonService, for the public key of its tokens and the settings of a Träger.
+addonService:
+  port: 8090
+  url: ""  # default: http://addonservice.<orisoNamespace>:<port>/addons
+# Encrypted files and open documents of all conversations (SQLite). The server keeps waiting
+# requests, presence and the PDF pen in memory, so there is exactly one replica.
+storage:
+  size: 10Gi
+  className: ""
 resources:
   requests:
     cpu: 20m
-    memory: 64Mi
+    memory: 128Mi
   limits:
-    memory: 192Mi
+    memory: 768Mi

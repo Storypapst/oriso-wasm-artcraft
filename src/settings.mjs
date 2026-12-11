@@ -28,8 +28,8 @@ export const SETTINGS_SCHEMA = {
 		clientAccess: {
 			type: 'boolean',
 			default: true,
-			title: 'Ratsuchende sehen und bearbeiten die Dateien ihres Falls',
-			description: 'Aus: Der Dateispeicher eines Falls ist nur für Beratende. Unabhängig vom Schalter für Anhänge im Chat.'
+			title: 'Ratsuchende sehen und bearbeiten die Dateien ihrer Chats',
+			description: 'Aus: Der Dateispeicher ist nur für Beratende. Unabhängig vom Schalter für Anhänge im Chat.'
 		}
 	}
 };

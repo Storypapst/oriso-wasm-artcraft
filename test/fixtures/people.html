@@ -28,12 +28,12 @@
 			user: { id: user, username: user, roles: ['consultant'] }, tenant: {}, locale: 'de', informal: false, theme: {}, scheme: q.get('scheme') ?? 'light',
 			sessionId: Number(q.get('session')),
 			api: async (path, init = {}) => {
-				const token = await (await fetch(`/token?user=${user}&session=${q.get('session')}`)).text();
+				const token = await (await fetch(`/token?user=${user}&session=${props.sessionId}`)).text();
 				return fetch(`/api${path}`, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } });
 			},
-			room: {
+			room: q.get('room') === 'none' ? undefined : {
 				shareSecret: (secret) => call(`/matrix?secret=${encodeURIComponent(secret)}`),
-				readSecret: async (ref) => (await (await fetch(`/matrix?ref=${encodeURIComponent(ref)}`)).text()) || null
+				readSecret: async (ref) => (await (await fetch(`/matrix?user=${user}&ref=${encodeURIComponent(ref)}`)).text()) || null
 			},
 			navigate: () => {}, notify: (n) => (window.notices ??= []).push(n)
 		};

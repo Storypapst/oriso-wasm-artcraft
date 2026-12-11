@@ -5,7 +5,10 @@ metadata:
   labels:
     app: wasm-artcraft
 spec:
-  replicas: {{ .Values.replicas }}
+  # One writer on one volume: the old pod goes before the new one comes.
+  replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: wasm-artcraft
@@ -21,6 +24,7 @@ spec:
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
+        fsGroup: 1000
       containers:
         - name: wasm-artcraft
           {{- if hasPrefix "sha256:" (toString .Values.image.tag) }}
@@ -32,6 +36,14 @@ spec:
           ports:
             - name: http
               containerPort: 8080
+          env:
+            - name: DATA_FILE
+              value: /data/store.sqlite
+            - name: ADDON_SERVICE_URL
+              value: {{ .Values.addonService.url | default (printf "http://addonservice.%s:%v/addons" .Values.orisoNamespace .Values.addonService.port) | quote }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
           readinessProbe:
             httpGet: { path: /health, port: http }
           livenessProbe:
@@ -43,3 +55,7 @@ spec:
             capabilities: { drop: [ALL] }
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: wasm-artcraft-data

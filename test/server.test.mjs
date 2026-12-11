@@ -110,7 +110,7 @@ test('answers a malformed request target with 400 and keeps serving', async () =
 	assert.equal((await fetch(`${base}/health`)).status, 200);
 });
 
-test('has no API and refuses writes', async () => {
-	assert.equal((await fetch(`${base}/api/anything`)).status, 404);
+test('answers no request without a token and refuses writes to files', async () => {
+	assert.equal((await fetch(`${base}/api/anything`)).status, 401);
 	assert.equal((await fetch(`${base}/ui/entry.js`, { method: 'POST', body: 'x' })).status, 405);
 });

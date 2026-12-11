@@ -248,7 +248,11 @@ export class Craft {
 
 	async theme(scheme) {
 		await this.ready;
-		if (this.app === 'wordcraft') await this.run('view.interfaceTheme', { value: scheme });
+		if (this.app === 'wordcraft') {
+			await this.run('view.interfaceTheme', { value: scheme });
+			// The paper too, on screen only: the file and prints stay black on white.
+			await this.run('view.darkMode', { value: scheme === 'dark' });
+		}
 		else if (this.app === 'gridcraft') await this.run('view.theme', { mode: scheme });
 		else await this.run(`view.theme.${scheme}`);
 	}

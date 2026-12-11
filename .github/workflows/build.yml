@@ -8,9 +8,9 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
-      wordcraft_tag: { description: 'WordCraft release tag (latest if empty)', required: false }
-      gridcraft_tag: { description: 'GridCraft release tag (latest if empty)', required: false }
-      pdfcraft_tag: { description: 'PdfCraft release tag (latest if empty)', required: false }
+      wordcraft_tag: { description: 'WordCraft release tag (the pinned one if empty)', required: false }
+      gridcraft_tag: { description: 'GridCraft release tag (the pinned one if empty)', required: false }
+      pdfcraft_tag: { description: 'PdfCraft release tag (the pinned one if empty)', required: false }
 
 permissions:
   contents: read
@@ -53,9 +53,9 @@ jobs:
           push: true
           tags: ghcr.io/${{ steps.tag.outputs.owner }}/oriso-wasm-artcraft:${{ steps.tag.outputs.tag }}
           build-args: |
-            WORDCRAFT_TAG=${{ inputs.wordcraft_tag || 'latest' }}
-            GRIDCRAFT_TAG=${{ inputs.gridcraft_tag || 'latest' }}
-            PDFCRAFT_TAG=${{ inputs.pdfcraft_tag || 'latest' }}
+            WORDCRAFT_TAG=${{ inputs.wordcraft_tag || 'v0.21.0' }}
+            GRIDCRAFT_TAG=${{ inputs.gridcraft_tag || 'v0.20.0' }}
+            PDFCRAFT_TAG=${{ inputs.pdfcraft_tag || 'v0.23.2' }}
           # Avoids GitHub API rate limits when the build looks up the releases.
           secrets: |
             github_token=${{ secrets.GITHUB_TOKEN }}

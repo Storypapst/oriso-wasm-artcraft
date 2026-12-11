@@ -1,36 +1,73 @@
 <!doctype html>
-<!-- Stand-in for a Craft web build in tests: speaks the same postMessage bridge
-     (`<app>:ready|open|save|dirty`) as WordCraft, GridCraft and PdfCraft. -->
+<!-- Stand-in for a Craft web build in tests: the postMessage bridge and the few commands of the
+     control API the panel uses. Its files are plain text, one paragraph per line. -->
 <html lang="en">
 <head><meta charset="utf-8"><title>stub</title></head>
 <body>
-	<p id="state">waiting</p>
-	<button id="edit">edit</button>
-	<button id="save">save</button>
+	<textarea id="text" style="width:90%;height:60vh"></textarea>
 	<script>
 		const app = location.pathname.split('/').at(-2);
-		const params = new URLSearchParams(location.search);
-		let doc = null;
-		const post = (msg) => parent.postMessage(msg, location.origin);
-		addEventListener('keydown', (e) => {
-			if (e.key === 's' && (e.ctrlKey || e.metaKey)) document.getElementById('save').click();
-		});
+		const area = document.getElementById('text');
+		const bridge = (kind, more = {}) => parent.postMessage({ type: `${app}:${kind}`, ...more }, location.origin);
+		const encode = (text) => new TextEncoder().encode(text);
+		const base64 = (bytes) => btoa(String.fromCharCode(...bytes));
+		const decode = (data) => new TextDecoder().decode(Uint8Array.from(atob(data), (c) => c.charCodeAt(0)));
+		const journal = [];
+		const state = (window.state = { calls: [], docs: [], next: 1, undo: 0, sel: null });
+		const show = (name, text) => {
+			const id = state.next++;
+			state.docs.push({ id, name });
+			area.value = text;
+			return id;
+		};
+		const save = (name) => {
+			const { buffer } = encode(area.value);
+			setTimeout(() => bridge('save', { name, bytes: buffer }));
+			setTimeout(() => bridge('dirty', { dirty: false }));
+		};
+		const index = ({ path, off }) => area.value.split('\n').slice(0, path[0]).join('\n').length + (path[0] ? 1 : 0) + off;
+		const commands = {
+			'file.open': ({ path, data }) => ({ id: show(path, decode(data)) }),
+			'file.closeDocument': ({ id }) => void (state.docs = state.docs.filter((d) => d.id !== id)),
+			'file.save': ({ path } = {}) => save(path ?? state.docs[0].name),
+			'file.saveBytes': () => ({ base64: base64(encode(area.value)) }),
+			'document.inspect': () => ({ blocks: area.value.split('\n').map((text, i) => ({ type: 'paragraph', index: i, text, len: encode(text).length, runs: [] })) }),
+			'document.selection': () => ({}),
+			'edit.undoHistory': () => ({ depth: state.undo, undo: [] }),
+			'select.range': ({ anchor, focus }) => void (state.sel = [index(anchor), index(focus)]),
+			'text.insert': ({ text }) => area.setRangeText(text, ...(state.sel ?? [area.value.length, area.value.length]), 'end') ?? void (state.sel = [area.selectionEnd, area.selectionEnd]),
+			'text.delete': () => void area.setRangeText('', ...state.sel),
+			'text.newParagraph': () => commands['text.insert']({ text: '\n' }),
+			'view.newWindow': () => ({ window: 2 })
+		};
+		window[app] = {
+			execute: async (command, params) => {
+				state.calls.push([command, params]);
+				return commands[command]?.(params) ?? {};
+			},
+			request: async (method, params) => {
+				state.calls.push([method, params]);
+				if (method === 'ui.inspect') return { documents: state.docs };
+				if (method === 'window.list') return state.docs.map((d) => ({ doc: d.id, window: 1, active: true }));
+				if (method === 'engine.journal') return journal;
+				if (method === 'document.inspect') return { mode: 'Ready', selection: 'A1', activeSheet: 0, sheets: [{ name: 'Sheet1' }] };
+				return {};
+			},
+			commands: async () => [{ id: 'file.save', enabled: state.docs.length > 0 }]
+		};
 		addEventListener('message', (e) => {
-			if (e.source !== parent || e.data?.type !== app + ':open') return;
-			doc = { name: e.data.name, text: new TextDecoder().decode(e.data.bytes) };
-			document.getElementById('state').textContent = `opened ${doc.name}: ${doc.text} by ${params.get('author')}`;
+			if (e.source === parent && e.data?.type === `${app}:open`) {
+				state.docs = [];
+				show(e.data.name, new TextDecoder().decode(e.data.bytes));
+			}
 		});
-		document.getElementById('edit').onclick = () => {
-			doc = doc ?? { name: app === 'gridcraft' ? 'Tabelle.xlsx' : 'Dokument.docx', text: '' };
-			doc.text += ' +edit';
-			post({ type: app + ':dirty', dirty: true });
-		};
-		document.getElementById('save').onclick = () => {
-			const bytes = new TextEncoder().encode(doc.text).buffer;
-			post({ type: app + ':save', name: doc.name, saveAs: false, bytes });
-			post({ type: app + ':dirty', dirty: false });
-		};
-		post({ type: app + ':ready', version: 'stub' });
+		addEventListener('keydown', (e) => {
+			if (e.key !== 's' || !(e.ctrlKey || e.metaKey)) return;
+			e.preventDefault();
+			save(state.docs[0].name);
+		});
+		area.addEventListener('input', () => bridge('dirty', { dirty: true }));
+		bridge('ready', { version: 'stub' });
 	</script>
 </body>
 </html>

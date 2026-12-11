@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { ApiError } from './auth.mjs';
 
 const MB = 1024 * 1024;
-export const LIMITS = { blob: 25 * MB, entry: 25 * MB, context: 500 * MB, files: 300, versions: 50, meta: 8 * 1024, keys: 50 };
+export const LIMITS = { blob: 11 * MB, entry: 11 * MB, context: 500 * MB, files: 300, versions: 50, meta: 8 * 1024, keys: 50 };
 
 const ID = /^[A-Za-z0-9_-]{8,64}$/;
 const REF = /^\$[A-Za-z0-9_\-:.+/=]{1,254}$/;

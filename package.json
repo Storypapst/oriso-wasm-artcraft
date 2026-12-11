@@ -1,6 +1,6 @@
 {
 	"name": "oriso-wasm-artcraft",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"private": true,
 	"description": "ORISO add-on: edit Word, Excel and PDF files beside the chat with the ArtCraft Crafting Apps (WordCraft, GridCraft, PdfCraft) as WebAssembly",
 	"license": "MIT",

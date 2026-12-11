@@ -4,6 +4,8 @@ import { cleanSettings } from './settings.mjs';
 
 const ISSUER = process.env.ADDON_TOKEN_ISSUER ?? 'oriso-addonservice';
 const CLOCK_SKEW_S = 30;
+/** How long settings are still trusted while the AddonService does not answer. */
+const STALE_MS = 5 * 60_000;
 
 export class ApiError extends Error {
 	constructor(status, message, body) {
@@ -51,9 +53,11 @@ export function contextOf(claims) {
 	throw new ApiError(403, 'no conversation');
 }
 
-/** The client of the case (Ratsuchende:r), as opposed to the counsellors in it. */
-export const isClient = (claims) =>
-	claims.sessionId != null && !(claims.roles ?? []).some((role) => /consultant/i.test(role));
+/** The Keycloak realm role every counsellor has, as the AddonService passes it on. */
+const COUNSELLOR = 'consultant';
+
+/** Anyone who is not a counsellor, in a case as well as in a group chat. */
+export const isClient = (claims) => !(claims.roles ?? []).includes(COUNSELLOR);
 
 /** Talks to the AddonService: its public keys and the settings of a Träger/agency. */
 export class AddonService {
@@ -88,6 +92,7 @@ export class AddonService {
 				headers: { Authorization: `Bearer ${token}` },
 				signal: AbortSignal.timeout(5_000)
 			});
+			if (response.status === 401 || response.status === 403) this.settings.delete(id);
 			if (!response.ok) throw new Error(String(response.status));
 			const value = cleanSettings(await response.json());
 			this.settings.set(id, { value, at: Date.now() });
@@ -95,7 +100,9 @@ export class AddonService {
 		} catch (error) {
 			console.warn(`settings of ${id} not readable: ${error.message}`);
 			// `clientAccess` limits who sees files: unknown means no access for clients.
-			return known?.value ?? { ...cleanSettings({}), clientAccess: false };
+			const recent = this.settings.get(id);
+			const value = recent?.value ?? cleanSettings({});
+			return recent && Date.now() - recent.at < STALE_MS ? value : { ...value, clientAccess: false };
 		}
 	}
 }

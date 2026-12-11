@@ -39,6 +39,8 @@ const el = (tag, attrs = {}, ...children) => {
 	node.append(...children.filter(Boolean));
 	return node;
 };
+/** Replaces what is in `node`; like `el`, without the parts that do not apply. */
+const fill = (node, ...children) => node.replaceChildren(...children.filter(Boolean));
 const icon = (name, label, onclick, attrs = {}) =>
 	el('button', { type: 'button', class: 'wac-icon', title: label, 'aria-label': label, html: ICONS[name], onclick, ...attrs });
 
@@ -80,7 +82,8 @@ export const chatCanTakeFiles = (doc = document) => Boolean(doc.querySelector('.
 /** One mounted panel. Kept per DOM element, so two panels on a page do not share state. */
 class Panel {
 	constructor(props) {
-		this.props = props;
+		// A copy: the host may change its object and pass it again.
+		this.props = { ...props };
 		this.context = contextKey(props);
 		this.base = new URL('./craft/', import.meta.url);
 		this.mode = 'panel'; // 'panel' | 'wide' (beside the chat) | 'full'
@@ -123,7 +126,7 @@ class Panel {
 		this.input = el('input', { type: 'file', hidden: true, accept: EDITORS.flatMap((e) => e.extensions).join(','), onchange: () => this.picked() });
 		this.box = el(
 			'div',
-			{ class: 'wac' },
+			{ class: 'wac', 'data-oriso-fill': '' },
 			el('style', { text: STYLE }),
 			this.quickBar,
 			this.note,
@@ -151,7 +154,7 @@ class Panel {
 		const before = this.props;
 		const context = contextKey(props);
 		const otherRoom = context !== this.context || Boolean(props.room) !== Boolean(before.room);
-		this.props = props;
+		this.props = { ...props };
 		if (otherRoom) {
 			const old = this.store;
 			const leaving = this.close();
@@ -240,7 +243,8 @@ class Panel {
 		if (doc.unsaved) title.append(el('span', { class: 'wac-dot', role: 'img', title: t.unsaved, 'aria-label': t.unsaved }));
 		if (n) title.append(el('span', { class: 'wac-saved', text: doc.unsaved ? t.version(n) : `✓ ${t.version(n)}` }));
 		const modes = ['panel', 'wide', 'full'].filter((mode) => mode !== this.mode);
-		this.head.replaceChildren(
+		fill(
+			this.head,
 			files,
 			title,
 			others.length
@@ -289,7 +293,8 @@ class Panel {
 		const text = this.doc?.trouble ? t.trouble : status === 'local' ? (this.store.files.length || this.doc ? t.localOnly : '') : t[status] && status !== 'ready' && status !== 'connecting' ? t[status] : '';
 		this.note.hidden = !text;
 		if (!text) return;
-		this.note.replaceChildren(
+		fill(
+			this.note,
 			el('span', { text }),
 			this.doc?.ready && status !== 'denied' ? el('button', { type: 'button', text: t.download, onclick: () => this.download(this.doc.id) }) : null
 		);
@@ -302,7 +307,8 @@ class Panel {
 		const focused = this.files.contains(document.activeElement) ? document.activeElement.dataset.key : null;
 		const blocked = unsuitableDevice();
 		const usable = status === 'ready' || status === 'local';
-		this.files.replaceChildren(
+		fill(
+			this.files,
 			blocked ? el('div', { class: 'wac-device', role: 'note' }, el('b', { text: t.deviceTitle }), el('span', { text: t.deviceText })) : null,
 			el(
 				'div',
@@ -793,12 +799,19 @@ class Panel {
 		doc.frame.style.visibility = 'hidden';
 		const { store } = this;
 		if (doc.live) {
-			if (doc.ready) await Promise.race([doc.live.flush().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 3_000))]);
+			if (doc.ready) await Promise.race([this.leave(doc, store).catch((error) => console.warn('wasm-artcraft: leave', error.message)), new Promise((resolve) => setTimeout(resolve, 8_000))]);
 			doc.live.stop();
 			// A new file nobody wrote into would only be clutter.
 			if (doc.mine && !doc.touched && !store.people.some((p) => p.file === doc.id && !p.me)) await store.remove(doc.id).catch(() => {});
 		}
 		doc.frame.remove();
+	}
+
+	/** The last one out leaves a version, so download, "into chat" and the history are up to date. */
+	async leave(doc, store) {
+		await doc.live.flush();
+		const others = store.people.some((p) => p.file === doc.id && !p.me);
+		if (doc.touched && doc.unsaved && !others) await store.save(doc.id, nativeName(doc.name), await doc.live.exclusive(() => doc.craft.bytes()));
 	}
 
 	/** Closes the document without sending anything more. */
@@ -818,7 +831,10 @@ class Panel {
 		const doc = this.doc;
 		if (doc?.id === id && doc.ready && !this.tab) return { name: nativeName(doc.name), bytes: await this.bytesOf(doc) };
 		const file = this.fileOf(id);
-		return { name: file.versions[0]?.name ?? file.name, bytes: file.versions.length ? await this.store.read(id) : await blank(editorFor(file.name)) };
+		if (file.versions.length) return { name: file.name, bytes: await this.store.read(id) };
+		// Being written right now and never saved: the last full copy from the live document.
+		const snap = this.store.shared && (await this.store.log(id)).findLast((entry) => entry.t === 'snap');
+		return { name: nativeName(file.name), bytes: snap ? snap.body : await blank(editorFor(file.name)) };
 	}
 
 	async download(id, n) {

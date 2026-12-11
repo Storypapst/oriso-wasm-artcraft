@@ -2,73 +2,8 @@
 //   sh scripts/fetch-craft.sh /tmp/craft wordcraft=latest gridcraft=latest pdfcraft=latest
 //   CRAFT_DIR=/tmp/craft node test/live.mjs [wordcraft|gridcraft|pdfcraft]
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
-import { createRequire } from 'node:module';
-import { mkdtemp, symlink, readdir, copyFile, cp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { Issuer } from './fixtures/issuer.mjs';
+import { close, person, until } from './fixtures/stage.mjs';
 
-const here = fileURLToPath(new URL('.', import.meta.url));
-const root = await mkdtemp(join(tmpdir(), 'wac-live-'));
-for (const name of await readdir(join(here, '..', 'ui'))) if (name !== 'craft') await cp(join(here, '..', 'ui', name), join(root, name), { recursive: true });
-await symlink(process.env.CRAFT_DIR, join(root, 'craft'));
-await copyFile(join(here, 'fixtures', 'people.html'), join(root, 'people.html'));
-process.env.UI_ROOT = root;
-const { handler, useApi } = await import('../src/server.mjs');
-const { Store } = await import('../src/store.mjs');
-const issuer = new Issuer();
-useApi(new Store(), issuer.service);
-const secrets = new Map();
-const server = createServer((req, res) => {
-	const url = new URL(req.url, 'http://x');
-	if (url.pathname === '/token') return res.end(issuer.token(Object.fromEntries(url.searchParams)));
-	if (url.pathname === '/matrix' && req.method === 'POST') {
-		const ref = `$event-${secrets.size + 1}`;
-		secrets.set(ref, url.searchParams.get('secret'));
-		return res.end(ref);
-	}
-	if (url.pathname === '/matrix') return res.end(secrets.get(url.searchParams.get('ref')) ?? '');
-	return handler(req, res);
-});
-await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
-const base = `http://127.0.0.1:${server.address().port}`;
-const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH ? join(process.env.PLAYWRIGHT_PATH, 'playwright') : 'playwright');
-// Each person gets a browser of their own: one GPU process does not feed two editors.
-const browsers = [];
-const launch = async () => {
-	const browser = await chromium.launch({ channel: 'chromium', args: process.platform === 'darwin' ? ['--use-angle=metal'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-	browsers.push(browser);
-	return browser;
-};
-const shots = process.env.SHOTS;
-
-const person = async (user, sessionId) => {
-	const page = await (await (await launch()).newContext({ viewport: { width: 1400, height: 900 } })).newPage();
-	page.on('pageerror', (e) => console.log(`[${user}] pageerror`, e.message));
-	page.on('console', (m) => /wasm-artcraft/.test(m.text()) && console.log(`[${user}]`, m.text().slice(0, 240)));
-	await page.goto(`${base}/ui/people.html?user=${user}&session=${sessionId}`);
-	await page.waitForFunction(() => window.mounted);
-	page.run = (command, params) => page.evaluate(([c, p]) => {
-		const f = document.querySelector('.wac iframe');
-		const app = f.src.match(/craft\/(\w+)/)[1];
-		return f.contentWindow[app].execute(c, p);
-	}, [command, params ?? {}]);
-	page.editor = () => page.waitForFunction(() => window.panelState?.().live === true, null, { timeout: 40_000 }).catch(async (e) => { await page.screenshot({ path: join(shots ?? tmpdir(), `stuck-${user}.png`) }); throw new Error(`${user}: editor did not open`); });
-	page.shot = (name) => shots && page.screenshot({ path: join(shots, `${name}-${user}.png`) });
-	return page;
-};
-const until = async (what, check, ms = 12_000) => {
-	const end = Date.now() + ms;
-	let last;
-	while (Date.now() < end) {
-		last = await check().catch((e) => e.message);
-		if (last === true) return console.log(`ok - ${what}`);
-		await new Promise((r) => setTimeout(r, 200));
-	}
-	assert.fail(`${what}: ${JSON.stringify(last)}`);
-};
 const only = process.argv[2];
 const scenes = {
 	async wordcraft() {
@@ -155,7 +90,5 @@ const scenes = {
 try {
 	for (const [name, scene] of Object.entries(scenes)) if (!only || only === name) { console.log(`# ${name}`); await scene(); }
 } finally {
-	await Promise.all(browsers.map((browser) => browser.close()));
-	server.close();
-	server.closeAllConnections();
+	await close();
 }
