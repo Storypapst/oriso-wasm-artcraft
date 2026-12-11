@@ -28,7 +28,7 @@ export const EDITORS = [
 
 export const manifest = {
 	name: NAME,
-	version: '0.1.0',
+	version: '0.2.0',
 	contract: 'oriso-addon/v1',
 	ui: '/ui/entry.js',
 	apps: [
@@ -36,8 +36,8 @@ export const manifest = {
 			id: 'office',
 			title: { de: 'Dokumente', en: 'Documents' },
 			description: {
-				de: 'Word-, Excel- und PDF-Dateien neben dem Chat bearbeiten und als Anhang weitergeben. Alles bleibt im Browser.',
-				en: 'Edit Word, Excel and PDF files beside the chat and pass them on as attachments. Everything stays in the browser.'
+				de: 'Word-, Excel- und PDF-Dateien neben dem Chat gemeinsam bearbeiten. Ein verschlüsselter Dateispeicher je Chat.',
+				en: 'Edit Word, Excel and PDF files together beside the chat. One encrypted file store per conversation.'
 			},
 			icon: '/ui/icons/office.svg',
 			// consultant.chat and consultant.chat-menu are the group-chat counterparts of the case
@@ -46,5 +46,7 @@ export const manifest = {
 			visibility: 'static'
 		}
 	],
+	settings: '/settings-schema.json',
+	events: ['session.deleted'],
 	health: '/health'
 };

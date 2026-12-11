@@ -1,0 +1,47 @@
+<!doctype html>
+<!-- One person's ORISO for test/live.mjs: the side panel with its header row, and a room whose
+     secrets go through the test server instead of Matrix. -->
+<html lang="de">
+<head><meta charset="utf-8"><title>host</title>
+<style>
+	:root { --m3-surface: #fcf9f9; --m3-on-surface: #1b1b1c; }
+	body { margin: 0; display: grid; grid-template-columns: 1fr 480px; height: 100vh; font: 14px system-ui; background: var(--m3-surface); color: var(--m3-on-surface); }
+	#chat { border-right: 1px solid #ccc; padding: 8px; }
+	aside { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+	.addonPanel__header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #ccc; }
+	.addonPanel__header h2 { font-size: 18px; margin: 0; }
+	.addonPanel__slot { flex: 1; min-width: 0; }
+	.addonPanel__header:has(.addonPanel__slot:not(:empty)) h2 { font-size: 0; }
+	#panel { flex: 1; min-height: 0; }
+</style></head>
+<body>
+	<section id="chat"><div class="dragAndDropArea" style="height:60vh"></div></section>
+	<aside><div class="addonPanel__header"><h2>Dokumente</h2><div class="addonPanel__slot" id="slot"></div><button>×</button></div><div id="panel"></div></aside>
+	<script type="module">
+		const q = new URLSearchParams(location.search);
+		const user = q.get('user');
+		const mod = await import('/ui/entry.js');
+		const call = (path) => fetch(path, { method: 'POST' }).then((r) => r.text());
+		const props = {
+			contract: 'oriso-addon/v1', domElement: document.getElementById('panel'), headerElement: document.getElementById('slot'),
+			addon: { name: 'wasm-artcraft', version: '0.2.0' }, app: { id: 'office' }, slot: 'consultant.session',
+			user: { id: user, username: user, roles: ['consultant'] }, tenant: {}, locale: 'de', informal: false, theme: {}, scheme: q.get('scheme') ?? 'light',
+			sessionId: Number(q.get('session')),
+			api: async (path, init = {}) => {
+				const token = await (await fetch(`/token?user=${user}&session=${q.get('session')}`)).text();
+				return fetch(`/api${path}`, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } });
+			},
+			room: {
+				shareSecret: (secret) => call(`/matrix?secret=${encodeURIComponent(secret)}`),
+				readSecret: async (ref) => (await (await fetch(`/matrix?ref=${encodeURIComponent(ref)}`)).text()) || null
+			},
+			navigate: () => {}, notify: (n) => (window.notices ??= []).push(n)
+		};
+		window.hostProps = props;
+		window.setProps = (more) => mod.update(Object.assign(props, more));
+		window.panelState = () => mod.inspect(props);
+		await mod.mount(props);
+		window.mounted = true;
+	</script>
+</body>
+</html>

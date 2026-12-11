@@ -3,6 +3,10 @@ import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { manifest } from './manifest.mjs';
+import { SETTINGS_SCHEMA } from './settings.mjs';
+import { AddonService } from './auth.mjs';
+import { Store } from './store.mjs';
+import { createApi } from './api.mjs';
 
 // UI_ROOT is only overridden by the tests, which serve stand-in editors.
 const UI_ROOT = resolve(process.env.UI_ROOT ?? fileURLToPath(new URL('../ui', import.meta.url)));
@@ -45,7 +49,8 @@ function cacheControl(file) {
 	if (HASHED.test(file)) {
 		return 'public, max-age=31536000, immutable';
 	}
-	return file.endsWith('.html') || file.endsWith('entry.js') ? 'no-cache' : 'public, max-age=3600';
+	// The panel's own modules belong together; a stale one beside a new one would break it.
+	return file.endsWith('.html') || file.endsWith('.js') ? 'no-cache' : 'public, max-age=3600';
 }
 
 /** Precompressed copies the image build writes next to the editors' wasm and js, best first. */
@@ -111,13 +116,22 @@ function send(res, status, text, type = 'text/plain; charset=utf-8') {
 	res.end(text);
 }
 
+let api;
+/** Created on first use, so tests of the static files need no database. */
+export const useApi = (store = new Store(process.env.DATA_FILE), service = new AddonService()) => (api = createApi(store, service));
+
 export function handler(req, res) {
 	let pathname;
+	let url;
 	try {
-		({ pathname } = new URL(req.url, 'http://addon'));
+		url = new URL(req.url, 'http://addon');
+		({ pathname } = url);
 	} catch {
 		// A malformed request target (e.g. `//[`) must fail this request, not the process.
 		return send(res, 400, 'bad request');
+	}
+	if (pathname.startsWith('/api/') || pathname === '/events') {
+		return (api ?? useApi())(req, res, url);
 	}
 	const head = req.method === 'HEAD';
 	if (req.method !== 'GET' && !head) {
@@ -126,13 +140,15 @@ export function handler(req, res) {
 	if (pathname === '/.well-known/oriso-addon.json') {
 		return send(res, 200, JSON.stringify(manifest), 'application/json');
 	}
+	if (pathname === '/settings-schema.json') {
+		return send(res, 200, JSON.stringify(SETTINGS_SCHEMA), 'application/json');
+	}
 	if (pathname === '/health') {
 		return send(res, 200, JSON.stringify({ status: 'UP' }), 'application/json');
 	}
 	if (pathname.startsWith('/ui/')) {
 		return serveUi(pathname, res, head, req.headers['accept-encoding']);
 	}
-	// No /api: this add-on never receives, stores or forwards a document.
 	send(res, 404, 'not found');
 }
 
