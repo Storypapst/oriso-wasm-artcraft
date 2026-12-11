@@ -386,6 +386,15 @@ const STYLE = `
 .wac-note svg { width: 16px; height: 16px; flex: none; margin-top: 1px; }
 .wac-note[hidden] { display: none; }
 .wac-privacy { display: flex; gap: 6px; align-items: center; }
+.wac { container-type: inline-size; }
+.wac-quick { flex-wrap: nowrap; overflow: hidden; }
+@container (max-width: 600px) {
+  .wac-qa > span, .wac-qa kbd, .wac-traybtn > span:not(.wac-count) { display: none; }
+  .wac-qa { padding: 0 7px; }
+  .wac-traybtn { padding: 0 8px; }
+  .wac-grp .wac-zoom { min-width: 34px; font-size: 11px; }
+}
+@container (max-width: 440px) { .wac-head .wac-grp:first-of-type { display: none; } }
 .wac-privacy svg { width: 14px; height: 14px; flex: none; }
 
 .wac-chip-actions button[disabled] { opacity: .4; cursor: not-allowed; }
@@ -561,8 +570,7 @@ class Panel {
 		const crumb = el(
 			'div',
 			{ class: 'wac-crumb' },
-			el('button', { type: 'button', 'aria-label': t.back, title: t.back, onclick: () => this.backToMenu(), text: t.back }),
-			el('span', { html: ICONS.chevron, 'aria-hidden': 'true', style: 'display:flex' }),
+			el('button', { type: 'button', class: 'wac-icon', 'aria-label': t.back, title: t.back, onclick: () => this.backToMenu(), html: ICONS.back }),
 			el('b', { text: this.file || t.editors[this.editor.id], title: `${this.file || t.editors[this.editor.id]} · ${t.engines[this.editor.id]}` }),
 			this.dot,
 			this.ver
