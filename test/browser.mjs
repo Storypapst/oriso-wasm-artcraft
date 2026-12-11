@@ -205,6 +205,8 @@ try {
 	});
 
 	await step('the quick bar saves with Alt+1 and puts the newest version into the chat with Alt+2', async () => {
+		assert.equal(await page.locator('.wac-quick').isVisible(), false, 'quick bar is off by default');
+		await page.click('.wac-head button[aria-label="Schnellleiste anpassen"]');
 		assert.deepEqual(await page.locator('.wac-qa').allTextContents(), ['SpeichernAlt+1', 'In Chat legenAlt+2', 'AblageAlt+3']);
 		await frame().locator('#edit').click();
 		await page.locator('.wac-dot:not([hidden])').waitFor();

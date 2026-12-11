@@ -56,6 +56,8 @@ const ICONS = {
 	tray: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 21q-.825 0-1.412-.587Q2 19.825 2 19V8.725q-.45-.275-.725-.712Q1 7.575 1 7V4q0-.825.588-1.413Q2.175 2 3 2h18q.825 0 1.413.587Q23 3.175 23 4v3q0 .575-.275 1.013-.275.437-.725.712V19q0 .825-.587 1.413Q20.825 21 20 21Zm0-12v10h16V9ZM3 7h18V4H3Zm6 7h6v-2H9Z"/></svg>',
 	edit: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 19h1.425L16.2 9.225 14.775 7.8 5 17.575Zm-2 2v-4.25L16.2 3.575q.3-.275.663-.425.362-.15.762-.15t.775.15q.375.15.65.45L20.425 5q.3.275.437.65T21 6.4q0 .4-.138.763-.137.362-.437.662L7.25 21Z"/></svg>',
 	tune: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 21v-6h2v2h8v2h-8v2Zm-8-2v-2h6v2Zm4-4v-2H3v-2h4V9h2v6Zm4-2v-2h10v2Zm4-4V3h2v2h4v2h-4v2ZM3 7V5h10v2Z"/></svg>',
+	menus: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 18v-2h18v2Zm0-5v-2h18v2Zm0-5V6h18v2Z"/></svg>',
+	focus: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 21v-5h2v3h3v2Zm13 0v-2h3v-3h2v5ZM3 8V3h5v2H5v3Zm16 0V5h-3V3h5v5Z"/></svg>',
 	info: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 17h2v-6h-2Zm1-8q.425 0 .713-.288Q13 8.425 13 8t-.287-.713Q12.425 7 12 7t-.712.287Q11 7.575 11 8t.288.712Q11.575 9 12 9Zm0 13q-2.075 0-3.9-.788-1.825-.787-3.175-2.137-1.35-1.35-2.137-3.175Q2 14.075 2 12t.788-3.9q.787-1.825 2.137-3.175 1.35-1.35 3.175-2.138Q9.925 2 12 2t3.9.787q1.825.788 3.175 2.138 1.35 1.35 2.137 3.175Q22 9.925 22 12t-.788 3.9q-.787 1.825-2.137 3.175-1.35 1.35-3.175 2.137Q14.075 22 12 22Zm0-2q3.35 0 5.675-2.325Q20 15.35 20 12q0-3.35-2.325-5.675Q15.35 4 12 4 8.65 4 6.325 6.325 4 8.65 4 12q0 3.35 2.325 5.675Q8.65 20 12 20Z"/></svg>'
 };
 
@@ -85,6 +87,8 @@ const TEXTS = {
 		saveFirst: 'Bitte zuerst speichern (Strg+S), dann im neuen Tab öffnen.',
 		quick: { save: 'Speichern', chat: 'In Chat legen', tray: 'Ablage', tab: 'Neuer Tab', full: 'Vollbild' },
 		quickLabel: 'Schnellleiste',
+		focusOn: 'Menüs des Programms ausblenden',
+		focusOff: 'Menüs des Programms zeigen',
 		customize: 'Schnellleiste anpassen',
 		showBar: 'Schnellleiste zeigen',
 		shortcut: (n) => `Alt+${n}`,
@@ -141,6 +145,8 @@ const TEXTS = {
 		saveFirst: 'Save first (Ctrl+S), then open it in a new tab.',
 		quick: { save: 'Save', chat: 'Put into chat', tray: 'Saved', tab: 'New tab', full: 'Full screen' },
 		quickLabel: 'Quick bar',
+		focusOn: 'Hide the program menus',
+		focusOff: 'Show the program menus',
 		customize: 'Customise quick bar',
 		showBar: 'Show quick bar',
 		shortcut: (n) => `Alt+${n}`,
@@ -344,8 +350,8 @@ const STYLE = `
 /* Compact header: one line, breadcrumb, grouped tools. */
 .wac.editing { gap: 6px; }
 .wac-head { flex-wrap: nowrap; gap: 4px; min-height: 40px; }
-.wac-crumb { display: flex; align-items: center; gap: 2px; min-width: 0; flex: 1 1 auto; }
-.wac-crumb > button { border: 0; background: transparent; border-radius: 8px; padding: 4px 6px; color: var(--m3-on-surface-variant, #444748);
+.wac-crumb { display: flex; align-items: center; gap: 2px; min-width: 64px; flex: 1 1 auto; overflow: hidden; }
+.wac-crumb > button { flex: none; border: 0; background: transparent; border-radius: 8px; padding: 4px 6px; color: var(--m3-on-surface-variant, #444748);
   white-space: nowrap; font-size: 13px; }
 .wac-crumb > button:hover { background: var(--m3-surface-container, #f0edee); color: inherit; }
 .wac-crumb svg { width: 16px; height: 16px; flex: none; color: var(--m3-on-surface-variant, #444748); }
@@ -394,7 +400,11 @@ const STYLE = `
   .wac-traybtn { padding: 0 8px; }
   .wac-grp .wac-zoom { min-width: 34px; font-size: 11px; }
 }
-@container (max-width: 440px) { .wac-head .wac-grp:first-of-type { display: none; } }
+@container (max-width: 470px) { .wac-head .wac-grp:first-of-type { display: none; } }
+.wac-head .wac-icon { width: 32px; height: 32px; }
+.wac-head .wac-icon[aria-disabled="true"] { opacity: .4; cursor: not-allowed; }
+.wac-head > .wac-icon[aria-pressed="true"] { background: var(--m3-secondary-container, #dde1ff); }
+@container (max-width: 520px) { .wac-head > .wac-icon[data-wide] { display: none; } }
 .wac-privacy svg { width: 14px; height: 14px; flex: none; }
 
 .wac-chip-actions button[disabled] { opacity: .4; cursor: not-allowed; }
@@ -413,6 +423,13 @@ const el = (tag, attrs = {}, ...children) => {
 	return node;
 };
 
+/**
+ * Commands of each editor's control channel (`?control`, craft-web-api) that hide its own
+ * menus, so the document gets the room. GridCraft also drops title bar and File tab via ?chrome=none.
+ */
+const FOCUS = { wordcraft: 'view.focus', gridcraft: 'view.collapseRibbon', pdfcraft: 'view.toggle_interface' };
+const FOCUS_KEY = 'wac.focus';
+
 /** Actions the quick bar can hold, in their order; the first five shown get Alt+1 … Alt+5. */
 const QUICK = ['save', 'chat', 'tray', 'tab', 'full'];
 const QUICK_ICONS = { save: 'save', chat: 'attach', tray: 'tray', tab: 'tab', full: 'full' };
@@ -424,7 +441,7 @@ const loadQuickPrefs = () => {
 	} catch {
 		// Not stored or not readable: the defaults then.
 	}
-	return { show: true, pinned: ['save', 'chat', 'tray'] };
+	return { show: false, pinned: ['save', 'chat', 'tray'] };
 };
 const saveQuickPrefs = (prefs) => {
 	try {
@@ -585,10 +602,14 @@ class Panel {
 			'div',
 			{ class: 'wac-head' },
 			crumb,
+			(this.saveButton = icon('save', `${t.quick.save} (Strg+S)`, () => this.saveInEditor())),
+			(this.chatButton = icon('attach', t.quick.chat, () => this.runQuick('chat'))),
 			this.trayButton,
+			(this.focusButton = icon('focus', t.focusOn, () => this.setFocus(!this.focus))),
 			el('div', { class: 'wac-grp' }, icon('zoomOut', t.zoomOut, () => this.stepZoom(-1)), this.zoomLabel, icon('zoomIn', t.zoomIn, () => this.stepZoom(1))),
 			el('div', { class: 'wac-grp', role: 'group', 'aria-label': t.modesLabel }, ...this.modeButtons),
-			icon('tab', t.tab, () => this.openInTab())
+			icon('tab', t.tab, () => this.openInTab()),
+			icon('tune', t.customize, () => this.toggleQuickBar())
 		);
 		this.quick = el('div', { class: 'wac-quick', role: 'toolbar', 'aria-label': t.quickLabel });
 		this.stage = el('div', { class: 'wac-stage' }, el('div', { class: 'wac-drop', text: t.dropHere }));
@@ -610,6 +631,7 @@ class Panel {
 		this.setView(this.view);
 		this.syncState();
 		this.syncModes();
+		this.syncFocusButton();
 		this.applyZoom();
 	}
 
@@ -626,6 +648,11 @@ class Panel {
 			if (!tray && this.versions.length) this.trayButton.append(el('span', { class: 'wac-count', text: String(this.versions.length) }));
 		}
 		this.syncAttach();
+		if (this.chatButton) {
+			const blocked = this.quickBlocked('chat');
+			this.chatButton.setAttribute('aria-disabled', blocked ? 'true' : 'false');
+			this.chatButton.title = blocked || this.t.quick.chat;
+		}
 	}
 
 	/** The quick bar: the actions the person pinned, each with Alt+number. */
@@ -702,7 +729,60 @@ class Panel {
 	 * Saves in the editor as Ctrl+S (⌘S) would: the editors listen for the shortcut on their
 	 * canvas, and the page is on our own origin, so the key event reaches them.
 	 */
+	/** Runs a command of the open editor's control channel; null when it is not there yet. */
+	async command(id) {
+		const api = this.frame?.contentWindow?.[this.editor?.id];
+		if (typeof api?.execute !== 'function') return null;
+		try {
+			return (await api.execute(id)) ?? true;
+		} catch {
+			return null;
+		}
+	}
+
+	get focus() {
+		try {
+			return localStorage.getItem(FOCUS_KEY) !== 'off';
+		} catch {
+			return true;
+		}
+	}
+
+	/** Hides (or shows) the editor's own menus; remembered for the next document. */
+	async setFocus(on) {
+		try {
+			localStorage.setItem(FOCUS_KEY, on ? 'on' : 'off');
+		} catch {
+			// This visit only.
+		}
+		this.syncFocusButton();
+		if (this.focusApplied !== on) {
+			const done = await this.command(FOCUS[this.editor.id]);
+			if (done !== null) this.focusApplied = this.focusApplied === undefined ? true : !this.focusApplied;
+		}
+	}
+
+	syncFocusButton() {
+		if (!this.focusButton) return;
+		const on = this.focus;
+		this.focusButton.setAttribute('aria-pressed', String(on));
+		this.focusButton.innerHTML = on ? ICONS.menus : ICONS.focus;
+		this.focusButton.title = this.focusButton.ariaLabel = on ? this.t.focusOff : this.t.focusOn;
+	}
+
+	toggleQuickBar() {
+		this.quickPrefs.show = !this.quickPrefs.show;
+		saveQuickPrefs(this.quickPrefs);
+		this.renderQuick();
+	}
+
 	saveInEditor() {
+		this.command('file.save').then((done) => {
+			if (done === null) this.saveByKey();
+		});
+	}
+
+	saveByKey() {
 		const doc = this.frame?.contentDocument;
 		const target = doc?.querySelector('canvas') ?? doc?.body;
 		if (!target) return;
@@ -987,6 +1067,8 @@ class Panel {
 		src.searchParams.set('host', 'parent');
 		const author = this.props.user?.username;
 		if (author) src.searchParams.set('author', author);
+		src.searchParams.set('control', '');
+		if (editor.id === 'gridcraft') src.searchParams.set('chrome', 'none');
 		this.frame = el('iframe', {
 			src: src.href,
 			title: this.t.frameTitle(this.t.editors[editor.id]),
@@ -1005,6 +1087,8 @@ class Panel {
 		const [app, kind] = String(data.type ?? '').split(':');
 		if (app !== this.editor?.id) return;
 		if (kind === 'ready') {
+			this.focusApplied = false;
+			this.applyFocusWhenReady();
 			if (this.pending) {
 				// Send a copy: the transfer empties the buffer it moves.
 				const bytes = this.pending.bytes.slice(0);
@@ -1018,6 +1102,20 @@ class Panel {
 		} else if (kind === 'failed') {
 			this.say(this.t.failed(String(data.error ?? '')), 'error');
 		}
+	}
+
+	/** The control API appears shortly after `ready`; hide the menus once it does. */
+	applyFocusWhenReady(tries = 40) {
+		const frame = this.frame;
+		const timer = setInterval(async () => {
+			if (frame !== this.frame) return clearInterval(timer);
+			const api = frame?.contentWindow?.[this.editor?.id];
+			if (typeof api?.execute === 'function' || --tries <= 0) {
+				clearInterval(timer);
+				this.syncFocusButton();
+				if (this.focus && (await this.command(FOCUS[this.editor.id])) !== null) this.focusApplied = true;
+			}
+		}, 250);
 	}
 
 	setDirty(dirty) {
