@@ -22,15 +22,17 @@
 		const user = q.get('user');
 		const mod = await import('/ui/entry.js');
 		const call = (path) => fetch(path, { method: 'POST' }).then((r) => r.text());
+		// Like ORISO's: each call stays with the conversation it was made for.
+		const apiFor = (session) => async (path, init = {}) => {
+			const token = await (await fetch(`/token?user=${user}&session=${session}`)).text();
+			return fetch(`/api${path}`, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } });
+		};
 		const props = {
 			contract: 'oriso-addon/v1', domElement: document.getElementById('panel'), headerElement: document.getElementById('slot'),
 			addon: { name: 'wasm-artcraft', version: '0.2.0' }, app: { id: 'office' }, slot: 'consultant.session',
 			user: { id: user, username: user, roles: ['consultant'] }, tenant: {}, locale: 'de', informal: false, theme: {}, scheme: q.get('scheme') ?? 'light',
 			sessionId: Number(q.get('session')),
-			api: async (path, init = {}) => {
-				const token = await (await fetch(`/token?user=${user}&session=${props.sessionId}`)).text();
-				return fetch(`/api${path}`, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } });
-			},
+			api: apiFor(Number(q.get('session'))),
 			room: q.get('room') === 'none' ? undefined : {
 				shareSecret: (secret) => call(`/matrix?secret=${encodeURIComponent(secret)}`),
 				readSecret: async (ref) => (await (await fetch(`/matrix?user=${user}&ref=${encodeURIComponent(ref)}`)).text()) || null
@@ -38,7 +40,7 @@
 			navigate: () => {}, notify: (n) => (window.notices ??= []).push(n)
 		};
 		window.hostProps = props;
-		window.setProps = (more) => mod.update(Object.assign(props, more));
+		window.setProps = (more) => mod.update(Object.assign(props, more, more.sessionId ? { api: apiFor(more.sessionId) } : {}));
 		window.panelState = () => mod.inspect(props);
 		await mod.mount(props);
 		window.mounted = true;

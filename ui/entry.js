@@ -88,6 +88,7 @@ class Panel {
 		this.base = new URL('./craft/', import.meta.url);
 		this.mode = 'panel'; // 'panel' | 'wide' (beside the chat) | 'full'
 		this.doc = null; // { id, name, editor, unsaved, live, craft, frame, ready } of the open file
+		this.leaving = new Set(); // documents being closed, which still send their last changes
 		this.filesOpen = false; // the file list while a document is open, in the side panel
 		this.expanded = null; // the file whose versions are listed
 		this.quick = recall('wac.quick.v2') ?? { show: false, pinned: ['save', 'files', 'chat'] };
@@ -647,18 +648,19 @@ class Panel {
 	async picked() {
 		const file = this.input.files?.[0];
 		this.input.value = '';
-		if (file) await this.add({ name: file.name, bytes: await file.arrayBuffer() });
+		if (file) await this.add(file);
 	}
 
 	/** An uploaded or dropped file goes into the store for everyone, then opens. */
-	async add({ name, bytes }) {
+	async add(file) {
+		const { name } = file;
 		const editor = editorFor(name);
 		if (!editor) return this.say(this.t.unsupported(name), 'warning');
-		if (bytes.byteLength > STORE_MAX_BYTES) return this.say(this.t.tooBig, 'warning');
-		const store = this.store;
+		if (file.size > STORE_MAX_BYTES) return this.say(this.t.tooBig, 'warning');
+		const { store } = this;
 		const stem = name.slice(0, -extensionOf(name).length) || this.t.newNames[editor.id];
 		const free = freeName(stem, extensionOf(name), store.files);
-		const saved = await this.attempt(() => store.save(null, free, bytes));
+		const saved = await this.attempt(async () => store.save(null, free, await file.arrayBuffer()));
 		if (saved && store === this.store && !unsuitableDevice()) await this.start({ id: saved.id, name: free, editor });
 	}
 
@@ -694,7 +696,10 @@ class Panel {
 	/** Starts the editor in a new iframe and joins whoever has the file open already. */
 	async start({ id, name, editor, mine = false, replace = null }) {
 		if (this.doc && !this.store.shared && this.doc.unsaved && !window.confirm(this.t.discard)) return;
+		const { store } = this;
 		await this.close();
+		// Closing takes a moment: the chat may have changed, or another file may be open by now.
+		if (store !== this.store || this.doc) return;
 		const src = new URL(`${editor.id}/index.html`, this.base);
 		if (src.origin !== location.origin) return this.say(this.t.wrongOrigin, 'error');
 		src.searchParams.set('host', 'parent');
@@ -702,7 +707,7 @@ class Panel {
 		src.searchParams.set('control', '');
 		if (editor.id === 'gridcraft') src.searchParams.set('chrome', 'none');
 		// Bound to the conversation it was opened in: saving must never follow a switch to another.
-		const doc = { store: this.store, id, name, editor, unsaved: mine, mine, ready: false, version: this.fileOf(id)?.versions[0]?.n ?? 0, listed: Boolean(this.fileOf(id)) };
+		const doc = { store, id, name, editor, unsaved: mine, mine, ready: false, version: this.fileOf(id)?.versions[0]?.n ?? 0, listed: Boolean(this.fileOf(id)) };
 		doc.frame = el('iframe', { src: src.href, title: this.t.frameTitle(this.t.editors[editor.id]), allow: 'clipboard-read; clipboard-write; fullscreen' });
 		doc.craft = new Craft(doc.frame, editor.id, {
 			onSave: (_, bytes) => this.keep(doc, bytes),
@@ -726,7 +731,6 @@ class Panel {
 		this.applyZoom();
 		this.announce();
 		this.render();
-		const { store } = doc;
 		const load = async () => (id && store.files.find((f) => f.id === id)?.versions.length ? store.read(id) : blank(editor));
 		try {
 			await doc.craft.ready;
@@ -801,6 +805,7 @@ class Panel {
 		if (!doc) return;
 		this.closeTab();
 		this.doc = null;
+		this.leaving.add(doc);
 		doc.frame.style.visibility = 'hidden';
 		const { store } = doc;
 		if (doc.live) {
@@ -809,6 +814,7 @@ class Panel {
 			// A new file nobody wrote into would only be clutter.
 			if (doc.mine && !doc.touched && !store.people.some((p) => p.file === doc.id && !p.me)) await store.remove(doc.id).catch(() => {});
 		}
+		this.leaving.delete(doc);
 		doc.frame.remove();
 	}
 
@@ -1038,7 +1044,7 @@ class Panel {
 	message(event) {
 		if (event.origin !== location.origin) return;
 		if (this.tab && event.source === this.tab) this.tabMessage(event.data ?? {});
-		else if (this.doc && event.source === this.doc.frame.contentWindow) this.doc.craft.message(event.data);
+		else [this.doc, ...this.leaving].find((doc) => doc && event.source === doc.frame.contentWindow)?.craft.message(event.data);
 	}
 
 	listenForDrops() {

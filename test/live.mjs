@@ -38,7 +38,14 @@ const scenes = {
 			await a.run('text.insert', { text: was.split('\n')[0], raw: true });
 			await until('the line is back', async () => (await text(b)) === was || (await text(b)));
 		}
+		// Typing goes on while a colleague's snapshot loads.
+		const line = await text(b);
+		await b.run('caret.docEnd');
+		await b.evaluate(() => { const { craft } = window.panelState(); const load = craft.load.bind(craft); window.loading = new Promise((ok) => (craft.load = (...x) => (setTimeout(ok, 40), load(...x)))); });
 		await a.run('select.range', { anchor: { story: 'body', path: [0], off: 0 }, focus: { story: 'body', path: [0], off: 7 } }); await a.run('format.bold');
+		await b.evaluate(() => window.loading);
+		await b.keyboard.type(' und weiter', { delay: 15 });
+		await until('typing while a snapshot loads keeps every letter', async () => ((await text(a)) === `${line} und weiter` && (await text(b)) === `${line} und weiter`) || [await text(a), await text(b)]);
 		await until('bold text reaches Ben', async () => JSON.stringify((await b.run('document.paragraph', { path: [0] })).paragraph.runs).includes('"bold":true'));
 		await b.run('caret.docEnd'); await b.run('insert.table', { rows: 2, cols: 2 });
 		await until('a table reaches Anna', async () => (await a.run('document.inspect', { text: true })).blocks.some((x) => x.type === 'table'));

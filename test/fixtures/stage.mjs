@@ -69,7 +69,8 @@ export async function person(user, sessionId, { viewport = { width: 1400, height
 	page.on('console', (m) => /wasm-artcraft/.test(m.text()) && console.log(`[${user}]`, m.text().slice(0, 240)));
 	await page.goto(`${base}/ui/people.html?user=${user}&session=${sessionId}${query}`);
 	await page.waitForFunction(() => window.mounted);
-	page.run = (command, params) => page.evaluate(([c, p]) => window.panelState().craft.run(c, p), [command, params ?? {}]);
+	// In turn with the live steps, which rely on nobody else driving the editor meanwhile.
+	page.run = (command, params) => page.evaluate(([c, p]) => { const { craft, doc: { live } } = window.panelState(); return live ? live.exclusive(() => craft.run(c, p)) : craft.run(c, p); }, [command, params ?? {}]);
 	page.editor = async () => {
 		try {
 			await page.waitForFunction(() => window.panelState?.().live === true, null, { timeout: 40_000 });

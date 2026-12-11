@@ -140,6 +140,16 @@ try {
 	await until('a save that is on its way stays in its own case', async () => versions() === count + 1 || [versions(), count]);
 	assert.equal(store.state('1:session:2').files.length, 0);
 
+	// Whoever leaves last leaves a version.
+	const dora = await person('Dora', 3);
+	await upload(dora, 'Brief.docx');
+	await dora.editor();
+	await dora.run('text.insert', { text: 'Noch etwas', raw: true });
+	await dora.evaluate(() => (window.panelState().craft.inputAt = Date.now()));
+	await until('typing is noticed', async () => dora.locator('.wac-dot').isVisible());
+	await dora.evaluate(() => window.setProps({ sessionId: 4 }));
+	await until('leaving a changed document keeps it as a version', async () => store.state('1:session:3').files[0].versions.length === 2);
+
 	// ---------- settings of the Träger ----------
 	issuer.settings = { panelView: 'classic', largeView: 'compact', largeFiles: false };
 	issuer.service.settings.clear();
