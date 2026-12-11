@@ -9,6 +9,11 @@ image:
 imagePullSecrets: []
 # Namespace of the ORISO release, where the AddonService runs. Only it may reach the add-on.
 orisoNamespace: caritas
+# The cluster's name server, the only other thing the add-on may reach.
+dns:
+  namespace: kube-system
+  podLabels:
+    k8s-app: kube-dns
 # The AddonService, for the public key of its tokens and the settings of a Träger.
 addonService:
   port: 8090

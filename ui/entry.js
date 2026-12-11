@@ -142,6 +142,8 @@ class Panel {
 	}
 
 	openStore() {
+		this.closeMenu();
+		this.expanded = null;
 		const user = { id: this.props.user?.id, name: this.props.user?.username || '–' };
 		const change = () => store === this.store && this.storeChanged();
 		const store = this.props.room && this.context ? new RoomStore({ api: this.props.api, room: this.props.room, user }, change) : new LocalStore(change, user);
@@ -254,7 +256,7 @@ class Panel {
 						...others.slice(0, 4).map((p) => el('span', { class: 'wac-person', text: initials(p.name), style: `background:${colorOf(p.user)}` }))
 					)
 				: null,
-			icon('save', `${t.save} (${/Mac/.test(navigator.platform) ? '⌘S' : 'Strg+S'})`, () => this.save(), { 'data-do': 'save', disabled: !doc.ready || this.saving }),
+			icon('save', `${t.save} (${/Mac/.test(navigator.platform) ? '⌘S' : 'Strg+S'})`, () => this.save(), { 'data-do': 'save', disabled: !doc.ready || doc.saving }),
 			icon(compact ? 'menus' : 'focus', compact ? t.toClassic : t.toCompact, () => this.setView(compact ? 'classic' : 'compact'), { 'data-do': 'view', 'aria-pressed': String(!compact) }),
 			...modes.map((mode) => icon(mode, t.modes[mode], () => this.setMode(mode), { 'data-mode': mode })),
 			icon('more', t.more, (event) => this.docMenu(event.currentTarget), { 'data-do': 'more', 'aria-haspopup': 'menu' })
@@ -564,15 +566,17 @@ class Panel {
 	/** Puts a text field into `place`; Enter renames, Escape leaves the name. */
 	renameIn(place, { id, name }) {
 		const before = [...place.childNodes];
+		const { store } = this;
 		let done = false;
 		const finish = async (take) => {
 			if (done) return;
 			done = true;
 			const next = take ? renamed(field.value, name) : null;
 			place.replaceChildren(...before);
-			if (next && next !== name) {
+			// After a switch to another conversation there is nothing left to rename.
+			if (next && next !== name && store === this.store) {
 				if (this.doc?.id === id) this.doc.name = next;
-				await this.attempt(() => this.store.rename(id, next));
+				await this.attempt(() => store.rename(id, next));
 			}
 			this.render();
 		};
@@ -659,7 +663,7 @@ class Panel {
 	}
 
 	async create(editor) {
-		const store = this.store;
+		const { store } = this;
 		const name = freeName(this.t.newNames[editor.id], editor.native, store.files);
 		const id = store.shared ? await this.attempt(() => store.create(name)) : null;
 		if ((id || !store.shared) && store === this.store) await this.start({ id, name, editor, mine: true });
@@ -676,9 +680,10 @@ class Panel {
 	}
 
 	async remove(file) {
+		const { store } = this;
 		const done = await this.attempt(async () => {
 			if (this.doc?.id === file.id) this.drop();
-			await this.store.remove(file.id);
+			await store.remove(file.id);
 			return true;
 		});
 		if (done) this.say(this.t.removed(file.name), 'info');
@@ -696,7 +701,8 @@ class Panel {
 		src.searchParams.set('author', this.props.user?.username ?? '');
 		src.searchParams.set('control', '');
 		if (editor.id === 'gridcraft') src.searchParams.set('chrome', 'none');
-		const doc = { id, name, editor, unsaved: mine, mine, ready: false, version: this.fileOf(id)?.versions[0]?.n ?? 0, listed: Boolean(this.fileOf(id)) };
+		// Bound to the conversation it was opened in: saving must never follow a switch to another.
+		const doc = { store: this.store, id, name, editor, unsaved: mine, mine, ready: false, version: this.fileOf(id)?.versions[0]?.n ?? 0, listed: Boolean(this.fileOf(id)) };
 		doc.frame = el('iframe', { src: src.href, title: this.t.frameTitle(this.t.editors[editor.id]), allow: 'clipboard-read; clipboard-write; fullscreen' });
 		doc.craft = new Craft(doc.frame, editor.id, {
 			onSave: (_, bytes) => this.keep(doc, bytes),
@@ -720,7 +726,7 @@ class Panel {
 		this.applyZoom();
 		this.announce();
 		this.render();
-		const { store } = this;
+		const { store } = doc;
 		const load = async () => (id && store.files.find((f) => f.id === id)?.versions.length ? store.read(id) : blank(editor));
 		try {
 			await doc.craft.ready;
@@ -762,16 +768,15 @@ class Panel {
 	/** Saves the document as a new version for everyone; always possible while it is open. */
 	async save() {
 		const doc = this.doc;
-		if (!doc?.ready || this.saving) return;
-		this.saving = true;
-		this.renderHead();
-		try {
+		if (!doc?.ready || doc.saving) return;
+		doc.saving = (async () => {
 			const bytes = await this.attempt(() => this.bytesOf(doc), this.t.saveFailed);
 			if (bytes) await this.keep(doc, bytes);
-		} finally {
-			this.saving = false;
-			this.render();
-		}
+		})();
+		this.renderHead();
+		await doc.saving;
+		doc.saving = null;
+		this.render();
 	}
 
 	async bytesOf(doc) {
@@ -783,10 +788,10 @@ class Panel {
 	/** A new version, from our button or from the editor's own "Save". */
 	async keep(doc, bytes) {
 		const name = nativeName(doc.name);
-		const saved = await this.attempt(() => this.store.save(doc.id, name, bytes), this.t.saveFailed);
+		const saved = await this.attempt(() => doc.store.save(doc.id, name, bytes), this.t.saveFailed);
 		if (!saved) return;
 		Object.assign(doc, { id: saved.id, name, unsaved: false, version: saved.n, mine: false });
-		this.say(this.store.shared ? this.t.saved(saved.n) : this.t.savedLocal(saved.n), 'success');
+		this.say(doc.store.shared ? this.t.saved(saved.n) : this.t.savedLocal(saved.n), 'success');
 		this.render();
 	}
 
@@ -797,9 +802,9 @@ class Panel {
 		this.closeTab();
 		this.doc = null;
 		doc.frame.style.visibility = 'hidden';
-		const { store } = this;
+		const { store } = doc;
 		if (doc.live) {
-			if (doc.ready) await Promise.race([this.leave(doc, store).catch((error) => console.warn('wasm-artcraft: leave', error.message)), new Promise((resolve) => setTimeout(resolve, 8_000))]);
+			if (doc.ready) await Promise.race([this.leave(doc).catch((error) => console.warn('wasm-artcraft: leave', error.message)), new Promise((resolve) => setTimeout(resolve, 8_000))]);
 			doc.live.stop();
 			// A new file nobody wrote into would only be clutter.
 			if (doc.mine && !doc.touched && !store.people.some((p) => p.file === doc.id && !p.me)) await store.remove(doc.id).catch(() => {});
@@ -808,7 +813,9 @@ class Panel {
 	}
 
 	/** The last one out leaves a version, so download, "into chat" and the history are up to date. */
-	async leave(doc, store) {
+	async leave(doc) {
+		const { store } = doc;
+		await doc.saving;
 		await doc.live.flush();
 		const others = store.people.some((p) => p.file === doc.id && !p.me);
 		if (doc.touched && doc.unsaved && !others) await store.save(doc.id, nativeName(doc.name), await doc.live.exclusive(() => doc.craft.bytes()));
@@ -828,19 +835,20 @@ class Panel {
 	}
 
 	async latest(id) {
-		const doc = this.doc;
+		const { doc, store } = this;
 		if (doc?.id === id && doc.ready && !this.tab) return { name: nativeName(doc.name), bytes: await this.bytesOf(doc) };
 		const file = this.fileOf(id);
-		if (file.versions.length) return { name: file.name, bytes: await this.store.read(id) };
+		if (file.versions.length) return { name: file.name, bytes: await store.read(id) };
 		// Being written right now and never saved: the last full copy from the live document.
-		const snap = this.store.shared && (await this.store.log(id)).findLast((entry) => entry.t === 'snap');
+		const snap = store.shared && (await store.log(id)).findLast((entry) => entry.t === 'snap');
 		return { name: nativeName(file.name), bytes: snap ? snap.body : await blank(editorFor(file.name)) };
 	}
 
 	async download(id, n) {
+		const { store } = this;
 		await this.attempt(async () => {
 			const version = n && this.fileOf(id).versions.find((v) => v.n === n);
-			const { name, bytes } = version ? { name: version.name, bytes: await this.store.read(id, n) } : await this.latest(id);
+			const { name, bytes } = version ? { name: version.name, bytes: await store.read(id, n) } : await this.latest(id);
 			const url = URL.createObjectURL(new Blob([bytes], { type: chatType(name) ?? 'application/octet-stream' }));
 			el('a', { href: url, download: name }).click();
 			setTimeout(() => URL.revokeObjectURL(url), 60_000);
@@ -852,14 +860,16 @@ class Panel {
 		const file = this.fileOf(id);
 		const version = file?.versions.find((v) => v.n === n);
 		if (!version) return;
+		const { store } = this;
 		await this.attempt(async () => {
-			const bytes = await this.store.read(id, n);
+			const bytes = await store.read(id, n);
+			if (store !== this.store) return;
 			const doc = this.doc;
 			if (doc?.id === id && doc.ready) {
 				if (doc.live) await doc.live.replace(bytes);
 				else await doc.craft.open(version.name, bytes);
 			} else await this.start({ id, name: file.name, editor: editorFor(file.name), replace: bytes });
-			await this.store.save(id, file.name, bytes);
+			await store.save(id, file.name, bytes);
 			this.say(this.t.restored(n), 'success');
 		});
 	}

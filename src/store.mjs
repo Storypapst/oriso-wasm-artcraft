@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { ApiError } from './auth.mjs';
 
 const MB = 1024 * 1024;
-export const LIMITS = { blob: 11 * MB, entry: 11 * MB, context: 500 * MB, files: 300, versions: 50, meta: 8 * 1024, keys: 50 };
+export const LIMITS = { blob: 11 * MB, entry: 11 * MB, log: 36 * MB, context: 500 * MB, files: 300, versions: 50, meta: 8 * 1024, keys: 50 };
 
 const ID = /^[A-Za-z0-9_-]{8,64}$/;
 const REF = /^\$[A-Za-z0-9_\-:.+/=]{1,254}$/;
@@ -214,6 +214,9 @@ export class Store {
 			const base = snap === null ? null : Math.max(0, Math.min(Number(snap) || 0, n - 1));
 			this.sql('INSERT INTO entry VALUES (?, ?, ?, ?, ?, ?)').run(ctx, id, n, base, data, Date.now());
 			if (base !== null) this.sql('DELETE FROM entry WHERE ctx = ? AND file = ? AND seq <= ?').run(ctx, id, base);
+			// A log is answered in one piece, so it must fit into memory several times.
+			const { size } = this.sql('SELECT SUM(LENGTH(data)) AS size FROM entry WHERE ctx = ? AND file = ?').get(ctx, id);
+			if (size > LIMITS.log) throw new ApiError(507, 'log full');
 			return n;
 		});
 		this.touch(ctx, false);

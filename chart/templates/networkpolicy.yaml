@@ -28,7 +28,14 @@ spec:
               app: addonservice
       ports:
         - port: {{ .Values.addonService.port }}
-    - ports:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.dns.namespace }}
+          podSelector:
+            matchLabels:
+              {{- toYaml .Values.dns.podLabels | nindent 14 }}
+      ports:
         - port: 53
           protocol: UDP
         - port: 53

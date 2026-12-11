@@ -3,7 +3,7 @@
 // With CRAFT_DIR set (see live.mjs) the same steps run with the real editors.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { close, hidden, issuer, person, real, until } from './fixtures/stage.mjs';
+import { close, hidden, issuer, person, real, store, until } from './fixtures/stage.mjs';
 
 const ok = (what) => console.log('ok -', what);
 const docx = await readFile(new URL('../ui/blank/blank.docx', import.meta.url));
@@ -124,6 +124,21 @@ try {
 	await carla.evaluate(() => window.setProps({ sessionId: 2 }));
 	await until('another case has its own files', async () => (await carla.locator('.wac-empty').count()) === 1 && (await names(carla)).length === 0);
 	await carla.evaluate(() => window.setProps({ sessionId: 1 }));
+
+	// Switching to another case while a save is on its way must not take the document along.
+	await carla.click('.wac-file-open');
+	await carla.editor();
+	const versions = () => store.state('1:session:1').files[0].versions.length;
+	const count = versions();
+	await carla.evaluate(() => {
+		const { craft } = window.panelState();
+		const bytes = craft.bytes.bind(craft);
+		craft.bytes = async () => (await new Promise((resolve) => setTimeout(resolve, 400)), bytes());
+		document.querySelector('[data-do=save]').click();
+		return window.setProps({ sessionId: 2 });
+	});
+	await until('a save that is on its way stays in its own case', async () => versions() === count + 1 || [versions(), count]);
+	assert.equal(store.state('1:session:2').files.length, 0);
 
 	// ---------- settings of the Träger ----------
 	issuer.settings = { panelView: 'classic', largeView: 'compact', largeFiles: false };

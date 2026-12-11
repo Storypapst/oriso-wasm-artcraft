@@ -128,6 +128,13 @@ test('limits sizes', () => {
 	store.putFile(ctx, FILE, 'm');
 	assert.throws(() => store.addVersion(ctx, FILE, 'm', Buffer.alloc(LIMITS.blob + 1)), { status: 413 });
 	assert.throws(() => store.putFile(ctx, '../etc', 'm'), { status: 400 });
+	const big = Buffer.alloc(LIMITS.entry);
+	for (let i = 0; i < 3; i++) store.addEntry(ctx, FILE, big, { snap: 0 });
+	const { seq } = store.entries(ctx, FILE).at(-1);
+	assert.throws(() => store.addEntry(ctx, FILE, big, { snap: 0 }), { status: 507 });
+	assert.equal(store.entries(ctx, FILE).length, 3, 'a refused entry leaves the log as it was');
+	store.addEntry(ctx, FILE, big, { snap: seq });
+	assert.equal(store.entries(ctx, FILE).length, 1);
 	for (let i = 0; i < LIMITS.versions + 5; i++) store.addVersion(ctx, FILE, 'm', Buffer.from('x'));
 	const { versions } = store.state(ctx).files[0];
 	assert.equal(versions.length, LIMITS.versions);
