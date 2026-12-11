@@ -7,6 +7,8 @@ export const STYLE = `
 .wac [hidden], .wac-head [hidden] { display: none !important; }
 .wac-icon { width: 32px; height: 32px; border-radius: 8px; border: 0; padding: 0; background: transparent; display: grid; place-items: center; flex: none; position: relative; }
 .wac-icon:hover { background: var(--m3-surface-container-high, #eae7e8); }
+/* ORISO's base style fills every svg, also outlined ones. */
+[class^='wac'] svg[fill='none'] { fill: none; }
 .wac-icon svg { width: 20px; height: 20px; }
 .wac-icon[aria-pressed="true"] { background: var(--m3-secondary-container, #dde1ff); color: var(--m3-on-secondary-container, #1b1b1c); }
 .wac-icon[disabled] { opacity: .4; cursor: default; }
