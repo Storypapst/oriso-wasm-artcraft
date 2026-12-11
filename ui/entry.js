@@ -23,7 +23,7 @@
 const EDITORS = [
 	{ id: 'wordcraft', extensions: ['.docx', '.doc', '.odt', '.rtf', '.txt', '.md', '.html'], blank: true },
 	{ id: 'gridcraft', extensions: ['.xlsx', '.xls', '.ods', '.csv'], blank: true },
-	{ id: 'pdfcraft', extensions: ['.pdf'], blank: false }
+	{ id: 'pdfcraft', extensions: ['.pdf'], blank: true }
 ];
 
 /** MIME types the chat accepts as attachments (ORISO-Frontend attachmentHelpers). */
@@ -59,7 +59,7 @@ const TEXTS = {
 		menuLabel: 'Werkzeuge',
 		open: 'Datei öffnen',
 		blankHint: 'Leer beginnen oder Anhang hierher ziehen',
-		pdfHint: 'Anhang hierher ziehen oder Datei öffnen',
+		pdfHint: 'Leer beginnen oder Anhang hierher ziehen',
 		hint: (f) =>
 			f
 				? 'Ziehen Sie einen Anhang aus dem Chat auf ein Werkzeug (vorher „Prüfen“ bzw. „Entschlüsseln“ klicken).'
@@ -111,7 +111,7 @@ const TEXTS = {
 		menuLabel: 'Tools',
 		open: 'Open file',
 		blankHint: 'Start empty or drop an attachment here',
-		pdfHint: 'Drop an attachment here or open a file',
+		pdfHint: 'Start empty or drop an attachment here',
 		hint: () => 'Drag an attachment from the chat onto a tool (click “Check” or “Decrypt” on it first).',
 		dropHere: 'Drop here to open',
 		back: 'Tools',
@@ -257,10 +257,10 @@ const STYLE = `
 .wac-tile small { color: var(--m3-on-surface-variant, #444748); font-size: 11px; line-height: 1.3; }
 .wac-tile.secondary { grid-template-columns: 1fr; grid-column: 1 / -1; text-align: center; border-style: dashed; padding: 9px; }
 .wac-hint { margin: 0; font-size: 12px; color: var(--m3-on-surface-variant, #444748); }
-.wac-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.wac-head .wac-title { flex: 1; min-width: 0; }
+.wac-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.wac-head .wac-title { flex: 1 1 140px; min-width: 120px; }
 .wac-title b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wac-title small { color: var(--m3-on-surface-variant, #444748); font-size: 12px; }
+.wac-title small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--m3-on-surface-variant, #444748); font-size: 12px; }
 .wac-icon { width: 36px; height: 36px; border-radius: 50%; border: 0; background: transparent; display: grid; place-items: center; flex: none; }
 .wac-icon:hover { background: var(--m3-surface-container, #f0edee); }
 .wac-icon svg { width: 20px; height: 20px; }
