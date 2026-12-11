@@ -43,13 +43,20 @@ const ICONS = {
 		'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M4 15h16M10 4v16"/></svg>',
 	pdfcraft:
 		'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M9.5 17.5c2-4.5 3-7 3-8.5 0-1-1-1-1 0 0 2.5 3.5 6 6 6.5"/></svg>',
-	back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>',
-	panel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>',
-	wide: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16"/></svg>',
-	full: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
-	zoomOut: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 12h12"/></svg>',
-	zoomIn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 12h12M12 6v12"/></svg>',
-	tab: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M14 4h6v6M20 4l-8 8"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>'
+	back: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.4 12 16 7.4 14.6 6l-6 6 6 6 1.4-1.4Z"/></svg>',
+	chevron: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.6 12 8 7.4 9.4 6l6 6-6 6L8 16.6Z"/></svg>',
+	panel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M14 5v14"/><path d="M14 5h5a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5z" fill="currentColor" stroke="none" opacity=".45"/></svg>',
+	wide: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v14"/><path d="M8 5h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8z" fill="currentColor" stroke="none" opacity=".45"/></svg>',
+	full: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 19v-5h2v3h3v2Zm0-9V5h5v2H7v3Zm9 9v-2h3v-3h2v5Zm3-9V7h-3V5h5v5Z"/></svg>',
+	zoomOut: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 13v-2h14v2Z"/></svg>',
+	zoomIn: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 19v-6H5v-2h6V5h2v6h6v2h-6v6Z"/></svg>',
+	tab: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 21q-.825 0-1.412-.587Q3 19.825 3 19V5q0-.825.588-1.413Q4.175 3 5 3h7v2H5v14h14v-7h2v7q0 .825-.587 1.413Q19.825 21 19 21Zm4.7-5.3-1.4-1.4L17.6 5H14V3h7v7h-2V6.4Z"/></svg>',
+	save: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 7v12q0 .825-.587 1.413Q19.825 21 19 21H5q-.825 0-1.412-.587Q3 19.825 3 19V5q0-.825.588-1.413Q4.175 3 5 3h12Zm-2 .85L16.15 5H5v14h14ZM12 18q1.25 0 2.125-.875T15 15q0-1.25-.875-2.125T12 12q-1.25 0-2.125.875T9 15q0 1.25.875 2.125T12 18Zm-6-8h9V6H6Z"/></svg>',
+	attach: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 15.75q0 2.6-1.825 4.425Q14.35 22 11.75 22q-2.6 0-4.425-1.825Q5.5 18.35 5.5 15.75V6.5q0-1.875 1.313-3.188Q8.125 2 10 2q1.875 0 3.188 1.312Q14.5 4.625 14.5 6.5v8.75q0 1.15-.8 1.95t-1.95.8q-1.15 0-1.95-.8t-.8-1.95V6h2v9.25q0 .325.213.537.212.213.537.213.325 0 .538-.213.212-.212.212-.537V6.5q-.025-1.05-.737-1.775Q11.05 4 10 4q-1.05 0-1.775.725Q7.5 5.45 7.5 6.5v9.25q-.025 1.775 1.225 3.012Q9.975 20 11.75 20q1.75 0 2.975-1.238Q15.95 17.525 16 15.75V6h2Z"/></svg>',
+	tray: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 21q-.825 0-1.412-.587Q2 19.825 2 19V8.725q-.45-.275-.725-.712Q1 7.575 1 7V4q0-.825.588-1.413Q2.175 2 3 2h18q.825 0 1.413.587Q23 3.175 23 4v3q0 .575-.275 1.013-.275.437-.725.712V19q0 .825-.587 1.413Q20.825 21 20 21Zm0-12v10h16V9ZM3 7h18V4H3Zm6 7h6v-2H9Z"/></svg>',
+	edit: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 19h1.425L16.2 9.225 14.775 7.8 5 17.575Zm-2 2v-4.25L16.2 3.575q.3-.275.663-.425.362-.15.762-.15t.775.15q.375.15.65.45L20.425 5q.3.275.437.65T21 6.4q0 .4-.138.763-.137.362-.437.662L7.25 21Z"/></svg>',
+	tune: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 21v-6h2v2h8v2h-8v2Zm-8-2v-2h6v2Zm4-4v-2H3v-2h4V9h2v6Zm4-2v-2h10v2Zm4-4V3h2v2h4v2h-4v2ZM3 7V5h10v2Z"/></svg>',
+	info: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 17h2v-6h-2Zm1-8q.425 0 .713-.288Q13 8.425 13 8t-.287-.713Q12.425 7 12 7t-.712.287Q11 7.575 11 8t.288.712Q11.575 9 12 9Zm0 13q-2.075 0-3.9-.788-1.825-.787-3.175-2.137-1.35-1.35-2.137-3.175Q2 14.075 2 12t.788-3.9q.787-1.825 2.137-3.175 1.35-1.35 3.175-2.138Q9.925 2 12 2t3.9.787q1.825.788 3.175 2.138 1.35 1.35 2.137 3.175Q22 9.925 22 12t-.788 3.9q-.787 1.825-2.137 3.175-1.35 1.35-3.175 2.137Q14.075 22 12 22Zm0-2q3.35 0 5.675-2.325Q20 15.35 20 12q0-3.35-2.325-5.675Q15.35 4 12 4 8.65 4 6.325 6.325 4 8.65 4 12q0 3.35 2.325 5.675Q8.65 20 12 20Z"/></svg>'
 };
 
 const TEXTS = {
@@ -76,6 +83,15 @@ const TEXTS = {
 		tabBack: 'Hier weiterarbeiten',
 		tabBlocked: 'Der Browser hat den neuen Tab blockiert. Bitte Pop-ups für ORISO erlauben.',
 		saveFirst: 'Bitte zuerst speichern (Strg+S), dann im neuen Tab öffnen.',
+		quick: { save: 'Speichern', chat: 'In Chat legen', tray: 'Ablage', tab: 'Neuer Tab', full: 'Vollbild' },
+		quickLabel: 'Schnellleiste',
+		customize: 'Schnellleiste anpassen',
+		showBar: 'Schnellleiste zeigen',
+		shortcut: (n) => `Alt+${n}`,
+		noAttach: 'In diesem Chat sind Anhänge abgeschaltet. Dateien bleiben hier im Browser.',
+		noVersion: 'Noch keine Version. Erst speichern.',
+		toEditor: 'Editor',
+		unsavedDot: 'Ungespeicherte Änderungen',
 		tray: 'Ablage',
 		trayHint: (f) => (f ? 'Jedes Speichern legt hier eine Version ab. Ziehen Sie sie in den Chat.' : 'Jedes Speichern legt hier eine Version ab. Zieh sie in den Chat.'),
 		trayEmpty: 'Noch nichts gespeichert. Im Programm mit Strg+S oder „Datei › Speichern“ speichern.',
@@ -84,8 +100,6 @@ const TEXTS = {
 		reopen: 'Öffnen',
 		tooBig: 'Zu groß für den Chat (höchstens 10 MB)',
 		notForChat: 'Der Chat nimmt nur PDF, DOCX und XLSX an',
-		stateNew: 'Neu',
-		stateOpen: 'Geöffnet',
 		stateDirty: 'Ungespeichert',
 		stateSaved: (n) => `Gespeichert · Version ${n}`,
 		saved: (name, n, f) =>
@@ -125,6 +139,15 @@ const TEXTS = {
 		tabBack: 'Work here again',
 		tabBlocked: 'The browser blocked the new tab. Allow pop-ups for ORISO.',
 		saveFirst: 'Save first (Ctrl+S), then open it in a new tab.',
+		quick: { save: 'Save', chat: 'Put into chat', tray: 'Saved', tab: 'New tab', full: 'Full screen' },
+		quickLabel: 'Quick bar',
+		customize: 'Customise quick bar',
+		showBar: 'Show quick bar',
+		shortcut: (n) => `Alt+${n}`,
+		noAttach: 'Attachments are switched off in this chat. Files stay here in the browser.',
+		noVersion: 'No version yet. Save first.',
+		toEditor: 'Editor',
+		unsavedDot: 'Unsaved changes',
 		tray: 'Saved',
 		trayHint: () => 'Every save puts a version here. Drag it into the chat.',
 		trayEmpty: 'Nothing saved yet. Save in the program with Ctrl+S or “File › Save”.',
@@ -133,8 +156,6 @@ const TEXTS = {
 		reopen: 'Open',
 		tooBig: 'Too large for the chat (10 MB at most)',
 		notForChat: 'The chat only takes PDF, DOCX and XLSX',
-		stateNew: 'New',
-		stateOpen: 'Open',
 		stateDirty: 'Unsaved',
 		stateSaved: (n) => `Saved · version ${n}`,
 		saved: (name, n) => `Version ${n} of “${name}” is saved. Drag it into the chat so the next person can carry on.`,
@@ -320,6 +341,53 @@ const STYLE = `
   box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 12px 32px rgba(60,10,10,.18); border: 1px solid var(--m3-outline-variant, #c4c7c8); }
 @media (max-width: 760px) { .wac.wide, .wac.full { inset: 0 !important; width: auto !important; border-radius: 0; } }
 @media (prefers-reduced-motion: reduce) { .wac * { transition: none !important; } }
+/* Compact header: one line, breadcrumb, grouped tools. */
+.wac.editing { gap: 6px; }
+.wac-head { flex-wrap: nowrap; gap: 4px; min-height: 40px; }
+.wac-crumb { display: flex; align-items: center; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.wac-crumb > button { border: 0; background: transparent; border-radius: 8px; padding: 4px 6px; color: var(--m3-on-surface-variant, #444748);
+  white-space: nowrap; font-size: 13px; }
+.wac-crumb > button:hover { background: var(--m3-surface-container, #f0edee); color: inherit; }
+.wac-crumb svg { width: 16px; height: 16px; flex: none; color: var(--m3-on-surface-variant, #444748); }
+.wac-crumb b { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wac-dot { width: 8px; height: 8px; border-radius: 50%; background: #e8a33d; flex: none; margin-left: 4px; }
+.wac-dot[hidden] { display: none; }
+.wac-ver { font-size: 11px; color: #2f8a4c; white-space: nowrap; margin-left: 6px; }
+.wac-grp { display: flex; align-items: center; background: var(--m3-surface-container, #f0edee); border-radius: 10px; padding: 2px; flex: none; }
+.wac-grp .wac-icon { width: 30px; height: 30px; border-radius: 8px; }
+.wac-grp .wac-icon:hover { background: var(--m3-surface-container-high, #eae7e8); }
+.wac-grp .wac-icon[aria-pressed="true"] { background: var(--m3-primary, #a5000a); color: var(--m3-on-primary, #fff); }
+.wac-grp .wac-zoom { min-width: 40px; }
+.wac-icon svg { width: 20px; height: 20px; }
+.wac-traybtn { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 16px; flex: none;
+  border: 1px solid var(--m3-outline-variant, #c4c7c8); background: transparent; font-size: 12.5px; white-space: nowrap; }
+.wac-traybtn svg { width: 17px; height: 17px; }
+.wac-traybtn[aria-pressed="true"] { background: var(--m3-secondary-container, #dde1ff); border-color: transparent; }
+.wac-count { background: var(--m3-primary, #a5000a); color: var(--m3-on-primary, #fff); border-radius: 9px; padding: 0 6px; font-size: 11px; font-weight: 600; }
+.wac-quick { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; position: relative; }
+.wac-quick[hidden] { display: none; }
+.wac-qa { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px; border-radius: 8px; border: 0; white-space: nowrap;
+  background: var(--m3-surface-container, #f0edee); font-size: 12.5px; }
+.wac-qa:hover { background: var(--m3-surface-container-high, #eae7e8); }
+.wac-qa svg { width: 17px; height: 17px; }
+.wac-qa kbd { font: 500 10.5px ui-monospace, monospace; color: var(--m3-on-surface-variant, #444748);
+  border: 1px solid var(--m3-outline-variant, #c4c7c8); border-radius: 4px; padding: 0 4px; }
+.wac-qa[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+.wac-quick .wac-gap { flex: 1; }
+.wac-pop { position: absolute; right: 0; top: 32px; z-index: 5; display: grid; gap: 2px; padding: 8px; border-radius: 12px; min-width: 200px;
+  background: var(--m3-surface-container-high, #eae7e8); box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+.wac-pop label { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+.wac-pop label:hover { background: var(--m3-surface-container, #f0edee); }
+.wac-stage[hidden] { display: none; }
+.wac.editing .wac-tray { flex: 1; align-content: start; overflow: auto; }
+.wac.editing .wac-tray ul, .wac.wide.editing .wac-tray ul, .wac.full.editing .wac-tray ul { max-height: none; }
+.wac-note { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; font-size: 12px;
+  background: #fff3d6; color: #5c4300; }
+.wac-note svg { width: 16px; height: 16px; flex: none; margin-top: 1px; }
+.wac-note[hidden] { display: none; }
+.wac-privacy { display: flex; gap: 6px; align-items: center; }
+.wac.editing > .wac-privacy { display: none; }
+.wac-chip-actions button[disabled] { opacity: .4; cursor: not-allowed; }
 `;
 
 const el = (tag, attrs = {}, ...children) => {
@@ -335,6 +403,29 @@ const el = (tag, attrs = {}, ...children) => {
 	return node;
 };
 
+/** Actions the quick bar can hold, in their order; the first five shown get Alt+1 … Alt+5. */
+const QUICK = ['save', 'chat', 'tray', 'tab', 'full'];
+const QUICK_ICONS = { save: 'save', chat: 'attach', tray: 'tray', tab: 'tab', full: 'full' };
+const QUICK_KEY = 'wac.quick';
+const loadQuickPrefs = () => {
+	try {
+		const value = JSON.parse(localStorage.getItem(QUICK_KEY) || 'null');
+		if (value && Array.isArray(value.pinned)) return { show: value.show !== false, pinned: value.pinned.filter((id) => QUICK.includes(id)) };
+	} catch {
+		// Not stored or not readable: the defaults then.
+	}
+	return { show: true, pinned: ['save', 'chat', 'tray'] };
+};
+const saveQuickPrefs = (prefs) => {
+	try {
+		localStorage.setItem(QUICK_KEY, JSON.stringify(prefs));
+	} catch {
+		// Kept for this visit only.
+	}
+};
+/** The web app renders a drop zone only where the open chat takes attachments. */
+export const chatCanTakeFiles = (doc = document) => Boolean(doc.querySelector('.dragAndDropArea'));
+
 /** One mounted panel. Kept per DOM element, so two panels on a page do not share state. */
 class Panel {
 	constructor(props) {
@@ -345,6 +436,8 @@ class Panel {
 		this.pending = null; // { name, bytes } waiting for the editor's ready message
 		this.dirty = false;
 		this.mode = 'panel'; // 'panel' | 'wide' (beside the chat) | 'full'
+		this.view = 'editor'; // 'editor' | 'tray': the Ablage is its own view while an editor is open
+		this.quickPrefs = loadQuickPrefs();
 		this.zoom = 1;
 		this.source = null; // { name, bytes } of the open document: what was opened or last saved
 		this.tab = null; // the window of "Open in a new tab", while it runs
@@ -402,9 +495,13 @@ class Panel {
 			'section',
 			{ class: 'wac-tray', 'aria-label': t.tray },
 			el('div', { class: 'wac-tray-head' }, el('b', { text: t.tray }), el('small', { text: t.trayHint(this.formal) })),
-			this.list
+			(this.attachNote = el('p', { class: 'wac-note', hidden: true, html: `${ICONS.info}<span></span>` })),
+			this.list,
+			el('p', { class: 'wac-privacy', html: `${ICONS.info}<span></span>` })
 		);
-		this.box.append(this.body, this.tray, el('p', { class: 'wac-privacy', text: t.privacy }), this.input, this.live);
+		this.attachNote.querySelector('span').textContent = t.noAttach;
+		this.tray.querySelector('.wac-privacy span').textContent = t.privacy;
+		this.box.append(this.body, this.tray, this.input, this.live);
 		this.props.domElement.replaceChildren(this.box);
 		this.listenForDrops();
 		this.renderBody();
@@ -427,6 +524,10 @@ class Panel {
 		}
 		if (!this.editor) {
 			this.setMode('panel');
+			this.box.classList.remove('editing');
+			this.view = 'editor';
+			this.tray.hidden = false;
+			this.dot = null;
 			const menu = el(
 				'div',
 				{ class: 'wac-menu', role: 'group', 'aria-label': t.menuLabel },
@@ -448,36 +549,39 @@ class Panel {
 			this.stage = null;
 			return;
 		}
-		this.stateBadge = el('span', { class: 'wac-state' });
 		const icon = (name, label, onclick, extra = {}) =>
 			el('button', { type: 'button', class: 'wac-icon', 'aria-label': label, title: label, html: ICONS[name], onclick, ...extra });
 		this.modeButtons = ['panel', 'wide', 'full'].map((mode) =>
 			icon(mode, t.modes[mode], () => this.setMode(mode), { 'data-mode': mode })
 		);
 		this.zoomLabel = el('button', { type: 'button', class: 'wac-zoom', title: t.zoomReset, 'aria-label': t.zoomReset, onclick: () => this.setZoom(1) });
-		const tools = el(
+		this.dot = el('span', { class: 'wac-dot', hidden: true, title: t.unsavedDot, 'aria-label': t.unsavedDot, role: 'img' });
+		this.ver = el('span', { class: 'wac-ver' });
+		const crumb = el(
 			'div',
-			{ class: 'wac-tools' },
-			icon('zoomOut', t.zoomOut, () => this.stepZoom(-1)),
-			this.zoomLabel,
-			icon('zoomIn', t.zoomIn, () => this.stepZoom(1)),
-			el('span', { class: 'wac-sep', 'aria-hidden': 'true' }),
-			el('div', { class: 'wac-seg', role: 'group', 'aria-label': t.modesLabel }, ...this.modeButtons),
-			icon('tab', t.tab, () => this.openInTab())
+			{ class: 'wac-crumb' },
+			el('button', { type: 'button', 'aria-label': t.back, title: t.back, onclick: () => this.backToMenu(), text: t.back }),
+			el('span', { html: ICONS.chevron, 'aria-hidden': 'true', style: 'display:flex' }),
+			el('b', { text: this.file || t.editors[this.editor.id], title: `${this.file || t.editors[this.editor.id]} · ${t.engines[this.editor.id]}` }),
+			this.dot,
+			this.ver
 		);
+		this.trayButton = el('button', {
+			type: 'button',
+			class: 'wac-traybtn',
+			title: t.tray,
+			onclick: () => this.setView(this.view === 'tray' ? 'editor' : 'tray')
+		});
 		const head = el(
 			'div',
 			{ class: 'wac-head' },
-			el('button', { type: 'button', class: 'wac-icon', 'aria-label': t.back, title: t.back, html: ICONS.back, onclick: () => this.backToMenu() }),
-			el(
-				'div',
-				{ class: 'wac-title' },
-				el('b', { text: this.file || t.editors[this.editor.id] }),
-				el('small', { text: `${t.editors[this.editor.id]} · ${t.engines[this.editor.id].split(' · ')[0]}` })
-			),
-			this.stateBadge,
-			tools
+			crumb,
+			this.trayButton,
+			el('div', { class: 'wac-grp' }, icon('zoomOut', t.zoomOut, () => this.stepZoom(-1)), this.zoomLabel, icon('zoomIn', t.zoomIn, () => this.stepZoom(1))),
+			el('div', { class: 'wac-grp', role: 'group', 'aria-label': t.modesLabel }, ...this.modeButtons),
+			icon('tab', t.tab, () => this.openInTab())
 		);
+		this.quick = el('div', { class: 'wac-quick', role: 'toolbar', 'aria-label': t.quickLabel });
 		this.stage = el('div', { class: 'wac-stage' }, el('div', { class: 'wac-drop', text: t.dropHere }));
 		if (this.tab) {
 			this.stage.append(
@@ -491,25 +595,127 @@ class Panel {
 		} else if (this.frame) {
 			this.stage.append(this.frame);
 		}
-		this.body.replaceChildren(head, this.stage);
+		this.body.replaceChildren(head, this.quick, this.stage);
+		this.box.classList.add('editing');
+		this.renderQuick();
+		this.setView(this.view);
 		this.syncState();
 		this.syncModes();
 		this.applyZoom();
 	}
 
-	syncState(savedVersion) {
-		if (!this.stateBadge) return;
-		const t = this.t;
-		if (this.dirty) {
-			this.stateBadge.className = 'wac-state dirty';
-			this.stateBadge.textContent = t.stateDirty;
-		} else if (savedVersion) {
-			this.stateBadge.className = 'wac-state saved';
-			this.stateBadge.textContent = t.stateSaved(savedVersion);
-		} else if (!this.stateBadge.classList.contains('saved')) {
-			this.stateBadge.className = 'wac-state';
-			this.stateBadge.textContent = this.file ? t.stateOpen : t.stateNew;
+	/** Editor or Ablage; the editor's iframe stays loaded while the Ablage shows. */
+	setView(view) {
+		this.view = this.editor ? view : 'editor';
+		const tray = this.view === 'tray';
+		if (this.stage) this.stage.hidden = tray;
+		if (this.editor) this.tray.hidden = !tray;
+		if (this.trayButton) {
+			this.trayButton.setAttribute('aria-pressed', String(tray));
+			this.trayButton.innerHTML = tray ? `${ICONS.edit}<span></span>` : `${ICONS.tray}<span></span>`;
+			this.trayButton.querySelector('span').textContent = tray ? this.t.toEditor : this.t.tray;
+			if (!tray && this.versions.length) this.trayButton.append(el('span', { class: 'wac-count', text: String(this.versions.length) }));
 		}
+		this.syncAttach();
+	}
+
+	/** The quick bar: the actions the person pinned, each with Alt+number. */
+	renderQuick() {
+		if (!this.quick) return;
+		const t = this.t;
+		const pinned = QUICK.filter((id) => this.quickPrefs.pinned.includes(id));
+		this.quick.hidden = !this.quickPrefs.show;
+		const latest = this.versions[0]?.file;
+		const buttons = pinned.map((id, index) => {
+			const blocked = this.quickBlocked(id, latest);
+			return el('button', {
+				type: 'button',
+				class: 'wac-qa',
+				'data-quick': id,
+				'aria-disabled': blocked ? 'true' : null,
+				title: blocked || `${t.quick[id]} (${t.shortcut(index + 1)})`,
+				html: `${ICONS[QUICK_ICONS[id]]}<span></span><kbd>${t.shortcut(index + 1)}</kbd>`,
+				onclick: () => this.runQuick(id)
+			});
+		});
+		buttons.forEach((b, i) => (b.querySelector('span').textContent = t.quick[pinned[i]]));
+		const tune = el('button', { type: 'button', class: 'wac-icon', title: t.customize, 'aria-label': t.customize, html: ICONS.tune, onclick: () => this.togglePrefs() });
+		this.quick.replaceChildren(...buttons, el('span', { class: 'wac-gap' }), tune);
+	}
+
+	quickBlocked(id, latest = this.versions[0]?.file) {
+		if (id !== 'chat') return '';
+		if (!latest) return this.t.noVersion;
+		if (!chatCanTakeFiles()) return this.t.noAttach;
+		return '';
+	}
+
+	runQuick(id) {
+		const blocked = this.quickBlocked(id);
+		if (blocked) {
+			this.say(blocked, 'warning');
+			return;
+		}
+		if (id === 'save') this.saveInEditor();
+		else if (id === 'chat') this.putInChat(this.versions[0].file);
+		else if (id === 'tray') this.setView(this.view === 'tray' ? 'editor' : 'tray');
+		else if (id === 'tab') this.openInTab();
+		else if (id === 'full') this.setMode(this.mode === 'full' ? 'panel' : 'full');
+	}
+
+	togglePrefs() {
+		const open = this.quick.querySelector('.wac-pop');
+		if (open) {
+			open.remove();
+			return;
+		}
+		const t = this.t;
+		const box = (label, checked, onchange) =>
+			el('label', {}, el('input', { type: 'checkbox', checked, onchange }), el('span', { text: label }));
+		const pop = el(
+			'div',
+			{ class: 'wac-pop', role: 'dialog', 'aria-label': t.customize },
+			...QUICK.map((id) =>
+				box(t.quick[id], this.quickPrefs.pinned.includes(id), (event) => {
+					const pinned = new Set(this.quickPrefs.pinned);
+					event.target.checked ? pinned.add(id) : pinned.delete(id);
+					this.quickPrefs.pinned = QUICK.filter((q) => pinned.has(q));
+					saveQuickPrefs(this.quickPrefs);
+					this.renderQuick();
+					this.togglePrefs();
+				})
+			)
+		);
+		this.quick.append(pop);
+	}
+
+	/**
+	 * Saves in the editor as Ctrl+S (⌘S) would: the editors listen for the shortcut on their
+	 * canvas, and the page is on our own origin, so the key event reaches them.
+	 */
+	saveInEditor() {
+		const doc = this.frame?.contentDocument;
+		const target = doc?.querySelector('canvas') ?? doc?.body;
+		if (!target) return;
+		const mac = /Mac|iP/.test(navigator.platform);
+		target.focus?.();
+		for (const type of ['keydown', 'keyup']) {
+			target.dispatchEvent(
+				new (this.frame.contentWindow.KeyboardEvent)(type, { key: 's', code: 'KeyS', keyCode: 83, which: 83, ctrlKey: !mac, metaKey: mac, bubbles: true, cancelable: true })
+			);
+		}
+	}
+
+	/** Shows, where the chat takes no attachments, why "In Chat legen" is off. */
+	syncAttach() {
+		if (this.attachNote) this.attachNote.hidden = !this.versions.length || chatCanTakeFiles();
+	}
+
+	syncState(savedVersion) {
+		if (!this.dot) return;
+		this.dot.hidden = !this.dirty;
+		if (this.dirty) this.ver.textContent = '';
+		else if (savedVersion) this.ver.textContent = `✓ V${savedVersion}`;
 	}
 
 	syncModes() {
@@ -550,6 +756,14 @@ class Panel {
 
 	/** Esc steps down one size: full screen, beside the chat, side panel. */
 	key(event) {
+		if (event.altKey && !event.ctrlKey && !event.metaKey && this.editor && /^Digit[1-9]$/.test(event.code)) {
+			const id = QUICK.filter((q) => this.quickPrefs.pinned.includes(q))[Number(event.code.slice(5)) - 1];
+			if (id && this.quickPrefs.show) {
+				event.preventDefault();
+				this.runQuick(id);
+			}
+			return;
+		}
 		if (event.key !== 'Escape' || this.mode === 'panel' || event.defaultPrevented) return;
 		event.preventDefault();
 		this.setMode(this.mode === 'full' ? 'wide' : 'panel');
@@ -769,7 +983,6 @@ class Panel {
 			title: this.t.frameTitle(this.t.editors[editor.id]),
 			allow: 'clipboard-read; clipboard-write; fullscreen'
 		});
-		this.stateBadge = null;
 		this.renderBody();
 	}
 
@@ -817,6 +1030,11 @@ class Panel {
 
 	renderVersions() {
 		const t = this.t;
+		const canAttach = chatCanTakeFiles();
+		if (this.editor) {
+			this.renderQuick();
+			this.setView(this.view);
+		}
 		if (!this.versions.length) {
 			this.list.replaceChildren(el('li', { class: 'wac-empty', text: t.trayEmpty }));
 			return;
@@ -862,7 +1080,7 @@ class Panel {
 					el(
 						'span',
 						{ class: 'wac-chip-actions' },
-						usable ? el('button', { type: 'button', text: t.putInChat, onclick: () => this.putInChat(file) }) : null,
+						usable ? el('button', { type: 'button', text: t.putInChat, disabled: !canAttach, title: canAttach ? null : t.noAttach, onclick: () => this.putInChat(file) }) : null,
 						el('button', {
 							type: 'button',
 							text: t.reopen,

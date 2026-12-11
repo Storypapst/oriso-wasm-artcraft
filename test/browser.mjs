@@ -62,18 +62,18 @@ try {
 		await page.dragAndDrop('#attachment', '.wac-tile[data-editor=wordcraft]');
 		await frame().locator('#state').filter({ hasText: 'opened' }).waitFor();
 		assert.equal(await frame().locator('#state').textContent(), 'opened Antrag & Co.docx: original text by Beraterin Test');
-		assert.equal(await page.textContent('.wac-title b'), 'Antrag & Co.docx');
+		assert.equal(await page.textContent('.wac-crumb b'), 'Antrag & Co.docx');
 		assert.match(await page.getAttribute('.wac iframe', 'src'), /\/ui\/craft\/wordcraft\/index\.html\?host=parent&author=Beraterin\+Test/);
 	});
 
 	await step('editing shows "Ungespeichert"; each save adds a version to the Ablage', async () => {
 		await frame().locator('#edit').click();
-		await page.locator('.wac-state.dirty').waitFor();
+		await page.locator('.wac-dot:not([hidden])').waitFor();
 		await frame().locator('#save').click();
-		await page.locator('.wac-state.saved').filter({ hasText: 'Version 1' }).waitFor();
+		await page.locator('.wac-ver').filter({ hasText: 'V1' }).waitFor();
 		await frame().locator('#edit').click();
 		await frame().locator('#save').click();
-		await page.locator('.wac-state.saved').filter({ hasText: 'Version 2' }).waitFor();
+		await page.locator('.wac-ver').filter({ hasText: 'V2' }).waitFor();
 		const metas = await page.locator('.wac-chip-meta').allTextContents();
 		assert.equal(metas.length, 2);
 		assert.match(metas[0], /^Version 2 · \d\d:\d\d · /);
@@ -111,6 +111,8 @@ try {
 	});
 
 	await step('the newest version dragged into the chat arrives as a .docx with both edits', async () => {
+		await page.click('.wac-traybtn');
+		assert.equal(await page.locator('.wac-stage').isVisible(), false, 'Ablage is its own view');
 		await page.dragAndDrop('.wac-chip >> nth=0', '#composer');
 		await page.waitForFunction(() => window.received.length === 1);
 		const [got] = await page.evaluate(() => window.received);
@@ -131,6 +133,7 @@ try {
 		});
 		assert.equal(await page.locator('.wac.wide').count(), 1);
 		await page.keyboard.press('Escape');
+		await page.click('.wac-traybtn');
 	});
 
 	await step('"In neuem Tab öffnen" moves the document to a tab whose saves land in the Ablage', async () => {
@@ -150,7 +153,7 @@ try {
 		assert.equal(await page.locator('.wac-stage iframe').count(), 0, 'no second editor in the panel');
 		await tabFrame.locator('#edit').click();
 		await tabFrame.locator('#save').click();
-		await page.locator('.wac-chip-meta').filter({ hasText: /^Version 3 · / }).waitFor();
+		await page.locator('.wac-count').filter({ hasText: '3' }).waitFor();
 		await tab.close();
 		await page.locator('.wac-stage iframe').waitFor();
 		await frame().locator('#state').filter({ hasText: '+edit +edit +edit' }).waitFor();
@@ -184,7 +187,7 @@ try {
 		await tab.waitForLoadState();
 		await tab.frameLocator('iframe').locator('#state').filter({ hasText: 'opened' }).waitFor();
 		await tab.frameLocator('iframe').locator('#edit').click();
-		await page.locator('.wac-state.dirty').waitFor();
+		await page.locator('.wac-dot:not([hidden])').waitFor();
 		const before = confirms;
 		await page.click('.wac-away button');
 		assert.equal(confirms, before + 1, 'asked before discarding');
@@ -192,16 +195,28 @@ try {
 	});
 
 	await step('"In Chat legen" hands over an older version from the keyboard', async () => {
+		await page.click('.wac-traybtn');
 		const versionOne = page.locator('.wac-chip').filter({ hasText: /Version 1 · / });
 		await versionOne.locator('button:has-text("In Chat legen")').focus();
 		await page.keyboard.press('Enter');
 		await page.waitForFunction(() => window.received.length === 2);
 		assert.equal((await page.evaluate(() => window.received))[1].text, 'original text +edit');
+		await page.click('.wac-traybtn');
+	});
+
+	await step('the quick bar saves with Alt+1 and puts the newest version into the chat with Alt+2', async () => {
+		assert.deepEqual(await page.locator('.wac-qa').allTextContents(), ['SpeichernAlt+1', 'In Chat legenAlt+2', 'AblageAlt+3']);
+		await frame().locator('#edit').click();
+		await page.locator('.wac-dot:not([hidden])').waitFor();
+		await page.click('.wac-qa[data-quick=save]');
+		await page.locator('.wac-dot[hidden]').waitFor({ state: 'attached' });
+		await page.keyboard.press('Alt+2');
+		await page.waitForFunction(() => window.received.length === 3);
 	});
 
 	await step('back to the tools asks before dropping unsaved changes', async () => {
 		await frame().locator('#edit').click();
-		await page.locator('.wac-state.dirty').waitFor();
+		await page.locator('.wac-dot:not([hidden])').waitFor();
 		const before = confirms;
 		await page.click('.wac-head button[aria-label="Werkzeuge"]');
 		assert.equal(confirms, before + 1);
@@ -262,7 +277,7 @@ try {
 			await page.click('.wac-tile[data-editor=wordcraft]');
 			await frame().locator('#edit').click();
 			await frame().locator('#save').click();
-			await page.locator('.wac-state.saved').waitFor();
+			await page.locator('.wac-ver').filter({ hasText: 'V' }).waitFor();
 			await page.click('.wac-head button[aria-label="Werkzeuge"]');
 		};
 		const chips = () => page.locator('.wac-chip').count();
