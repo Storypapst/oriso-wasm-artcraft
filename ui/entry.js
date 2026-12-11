@@ -386,7 +386,8 @@ const STYLE = `
 .wac-note svg { width: 16px; height: 16px; flex: none; margin-top: 1px; }
 .wac-note[hidden] { display: none; }
 .wac-privacy { display: flex; gap: 6px; align-items: center; }
-.wac.editing > .wac-privacy { display: none; }
+.wac-privacy svg { width: 14px; height: 14px; flex: none; }
+
 .wac-chip-actions button[disabled] { opacity: .4; cursor: not-allowed; }
 `;
 
